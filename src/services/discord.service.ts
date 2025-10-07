@@ -268,10 +268,10 @@ export class DiscordService {
           // Handle sendresult channel selection
           if (id.startsWith("sendresult_channel_")) {
             await interaction.deferUpdate();
-            
+
             const selectedValue = interaction.values[0];
             const [resultId, channelId] = selectedValue.split("_");
-            
+
             const pendingResult = this.pendingResults.get(resultId);
             if (!pendingResult) {
               await interaction.followUp({
@@ -294,7 +294,7 @@ export class DiscordService {
               // Create scoreboard embed with time and date footer only
               const embed = new EmbedBuilder()
                 .setImage(pendingResult.imageUrl)
-                .setColor(0x5865f2)
+                .setColor("#8943F9")
                 .setFooter({
                   text: `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`,
                 })
@@ -742,11 +742,16 @@ export class DiscordService {
         } else if (name === "sendresult") {
           await interaction.deferReply({ ephemeral: true });
 
-          const imageAttachment = interaction.options.getAttachment("image", true);
+          const imageAttachment = interaction.options.getAttachment(
+            "image",
+            true,
+          );
 
           try {
             // Process OCR
-            const ocrText = await this.ocr.extractTextFromImageUrl(imageAttachment.url);
+            const ocrText = await this.ocr.extractTextFromImageUrl(
+              imageAttachment.url,
+            );
             if (!ocrText || ocrText.trim().length < 10) {
               await interaction.editReply({
                 content: "❌ Could not extract text from image.",
@@ -758,7 +763,8 @@ export class DiscordService {
             const players = await this.groq.extractScoreboard(ocrText);
             if (!players || players.length === 0) {
               await interaction.editReply({
-                content: "❌ Could not extract valid scoreboard data from image.",
+                content:
+                  "❌ Could not extract valid scoreboard data from image.",
               });
               return;
             }
@@ -774,7 +780,8 @@ export class DiscordService {
             }
 
             // Decide points via Groq AI
-            const pointsDecisions = await this.groq.decidePointsForPlayers(players);
+            const pointsDecisions =
+              await this.groq.decidePointsForPlayers(players);
             if (!pointsDecisions) {
               await interaction.editReply({
                 content: "❌ Could not calculate points.",
@@ -794,7 +801,8 @@ export class DiscordService {
             const resultsChannels = this.config.getResultsChannelIds();
             if (resultsChannels.length === 0) {
               await interaction.editReply({
-                content: "❌ No results channels configured. Use `/setresultschannels` first.",
+                content:
+                  "❌ No results channels configured. Use `/setresultschannels` first.",
               });
               return;
             }
@@ -826,16 +834,21 @@ export class DiscordService {
               return;
             }
 
-            const { StringSelectMenuBuilder, ActionRowBuilder } = await import("discord.js");
+            const { StringSelectMenuBuilder, ActionRowBuilder } = await import(
+              "discord.js"
+            );
             const selectMenu = new StringSelectMenuBuilder()
               .setCustomId(`sendresult_channel_${resultId}`)
               .setPlaceholder("Select results channel category")
               .addOptions(channelOptions);
 
-            const row = new ActionRowBuilder<typeof selectMenu>().addComponents(selectMenu);
+            const row = new ActionRowBuilder<typeof selectMenu>().addComponents(
+              selectMenu,
+            );
 
             await interaction.editReply({
-              content: "✅ Match processed! Select a results channel to send the scoreboard:",
+              content:
+                "✅ Match processed! Select a results channel to send the scoreboard:",
               components: [row],
             });
           } catch (err: any) {
@@ -1329,13 +1342,55 @@ export class DiscordService {
         },
         {
           name: "sendresult",
-          description: "Process match image and send to results channel",
+          description: "Process match image(s) and send to results channel",
           options: [
             {
-              name: "image",
+              name: "image1",
               description: "Screenshot of match scoreboard",
               type: 11,
               required: true,
+            },
+            {
+              name: "title1",
+              description: "Title for image 1 (optional)",
+              type: 3,
+              required: false,
+            },
+            {
+              name: "image2",
+              description: "Additional screenshot (optional)",
+              type: 11,
+              required: false,
+            },
+            {
+              name: "title2",
+              description: "Title for image 2 (optional)",
+              type: 3,
+              required: false,
+            },
+            {
+              name: "image3",
+              description: "Additional screenshot (optional)",
+              type: 11,
+              required: false,
+            },
+            {
+              name: "title3",
+              description: "Title for image 3 (optional)",
+              type: 3,
+              required: false,
+            },
+            {
+              name: "image4",
+              description: "Additional screenshot (optional)",
+              type: 11,
+              required: false,
+            },
+            {
+              name: "title4",
+              description: "Title for image 4 (optional)",
+              type: 3,
+              required: false,
             },
           ],
         },
