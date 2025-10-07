@@ -175,26 +175,33 @@ export class DiscordService {
         } else if (name === "recordscoreboard") {
           const matchResult = interaction.options.getString("match_result", true);
           
-          // Build player array from individual fields
+          // Build player array from tag and stats fields (all 6 players with full stats)
           const players = [];
           for (let i = 1; i <= 6; i++) {
             const tag = interaction.options.getString(`p${i}_tag`, false);
-            if (!tag) continue; // Skip if player tag not provided
+            const statsStr = interaction.options.getString(`p${i}_stats`, false);
             
-            const negative = interaction.options.getBoolean(`p${i}_negative`, false) ?? false;
-            const obj_time = interaction.options.getInteger(`p${i}_obj_time`, false) ?? 0;
-            const kills = interaction.options.getInteger(`p${i}_kills`, false) ?? 0;
-            const assists = interaction.options.getInteger(`p${i}_assists`, false) ?? 0;
+            if (!tag || !statsStr) continue; // Skip if player data not provided
             
-            // Calculate deaths based on negative flag and kills
-            const deaths = negative ? kills + Math.floor(Math.random() * 3) + 1 : Math.max(0, kills - Math.floor(Math.random() * 3) - 1);
+            // Parse stats string: neg(0/1),obj(sec),kills,deaths,assists (e.g., "1,30,10,5,3")
+            const parts = statsStr.split(',').map(s => s.trim());
+            if (parts.length !== 5) {
+              await interaction.reply({ content: `Invalid stats format for player ${i}. Expected: neg,obj,kills,deaths,assists (e.g., 1,30,10,5,3)`, ephemeral: true });
+              return;
+            }
+            
+            const negative = parseInt(parts[0]) || 0;
+            const obj_time = parseInt(parts[1]) || 0;
+            const kills = parseInt(parts[2]) || 0;
+            const deaths = parseInt(parts[3]) || 0;
+            const assists = parseInt(parts[4]) || 0;
             
             players.push({
               player_name: tag,
               kills,
               deaths,
               assists,
-              negative: negative ? 1 : 0,
+              negative,
               obj_time,
               rating: 0
             });
@@ -209,7 +216,7 @@ export class DiscordService {
             const pointsDecisions = await this.gemini.decidePointsForPlayers(players);
             const applied = [];
             for (const pd of pointsDecisions) {
-              const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id });
+              const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id, raw: players });
               applied.push({ ign: pd.player_name, pts: pd.points, total: rec.points });
             }
             await interaction.reply({ content: `Match ${matchResult} recorded! Applied points: ${JSON.stringify(applied)}`, ephemeral: false });
@@ -218,6 +225,26 @@ export class DiscordService {
           } catch (err: any) {
             await interaction.reply({ content: `Error processing scoreboard: ${err.message}`, ephemeral: true });
           }
+        } else if (name === "profile") {
+          await interaction.deferReply();
+          const playerIgn = interaction.options.getString("player", false);
+          let playerRec = null;
+          
+          if (playerIgn) {
+            playerRec = this.points.findByIGN(playerIgn);
+          } else {
+            playerRec = this.points.findByDiscordId(interaction.user.id);
+          }
+          
+          if (!playerRec) {
+            await interaction.editReply({ content: playerIgn ? `Player "${playerIgn}" not found!` : "You haven't set your IGN yet! Use /setign first." });
+            return;
+          }
+          
+          const buffer = await this.renderer.renderProfileCard(playerRec, this.client);
+          const attach = new AttachmentBuilder(buffer, { name: "profile.png" });
+          const embed = new EmbedBuilder().setTitle("📊 Player Profile").setColor(0x8943F9).setImage("attachment://profile.png");
+          await interaction.editReply({ embeds: [embed], files: [attach] });
         } else if (name === "leaderboard") {
           await interaction.deferReply();
           this.cachePlayers = this.points.getLeaderboard();
@@ -270,46 +297,33 @@ export class DiscordService {
           options: [{ name: "ign", description: "Player IGN", type: 3, required: true }],
         },
         {
+          name: "profile",
+          description: "Show your player profile card",
+          options: [{ name: "player", description: "Player IGN (optional, defaults to you)", type: 3, required: false }],
+        },
+        {
           name: "recordscoreboard",
-          description: "Manually record scoreboard with player stats for 6 players",
+          description: "Record scoreboard with 6 players (full stats)",
           options: [
             { name: "match_result", description: "Match result (e.g., 3:1)", type: 3, required: true },
             // Player 1
             { name: "p1_tag", description: "Player 1 tag", type: 3, required: true },
-            { name: "p1_negative", description: "Player 1 negative/positive", type: 5, required: true },
-            { name: "p1_obj_time", description: "Player 1 objective time (seconds)", type: 4, required: true },
-            { name: "p1_kills", description: "Player 1 kills", type: 4, required: true },
-            { name: "p1_assists", description: "Player 1 assists", type: 4, required: true },
+            { name: "p1_stats", description: "P1 stats: neg(0/1),obj(sec),kills,deaths,assists (e.g., 1,30,10,5,3)", type: 3, required: true },
             // Player 2
             { name: "p2_tag", description: "Player 2 tag", type: 3, required: true },
-            { name: "p2_negative", description: "Player 2 negative/positive", type: 5, required: true },
-            { name: "p2_obj_time", description: "Player 2 objective time (seconds)", type: 4, required: true },
-            { name: "p2_kills", description: "Player 2 kills", type: 4, required: true },
-            { name: "p2_assists", description: "Player 2 assists", type: 4, required: true },
+            { name: "p2_stats", description: "P2 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
             // Player 3
             { name: "p3_tag", description: "Player 3 tag", type: 3, required: true },
-            { name: "p3_negative", description: "Player 3 negative/positive", type: 5, required: true },
-            { name: "p3_obj_time", description: "Player 3 objective time (seconds)", type: 4, required: true },
-            { name: "p3_kills", description: "Player 3 kills", type: 4, required: true },
-            { name: "p3_assists", description: "Player 3 assists", type: 4, required: true },
+            { name: "p3_stats", description: "P3 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
             // Player 4
             { name: "p4_tag", description: "Player 4 tag", type: 3, required: true },
-            { name: "p4_negative", description: "Player 4 negative/positive", type: 5, required: true },
-            { name: "p4_obj_time", description: "Player 4 objective time (seconds)", type: 4, required: true },
-            { name: "p4_kills", description: "Player 4 kills", type: 4, required: true },
-            { name: "p4_assists", description: "Player 4 assists", type: 4, required: true },
+            { name: "p4_stats", description: "P4 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
             // Player 5
-            { name: "p5_tag", description: "Player 5 tag", type: 3, required: false },
-            { name: "p5_negative", description: "Player 5 negative/positive", type: 5, required: false },
-            { name: "p5_obj_time", description: "Player 5 objective time (seconds)", type: 4, required: false },
-            { name: "p5_kills", description: "Player 5 kills", type: 4, required: false },
-            { name: "p5_assists", description: "Player 5 assists", type: 4, required: false },
+            { name: "p5_tag", description: "Player 5 tag", type: 3, required: true },
+            { name: "p5_stats", description: "P5 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
             // Player 6
-            { name: "p6_tag", description: "Player 6 tag", type: 3, required: false },
-            { name: "p6_negative", description: "Player 6 negative/positive", type: 5, required: false },
-            { name: "p6_obj_time", description: "Player 6 objective time (seconds)", type: 4, required: false },
-            { name: "p6_kills", description: "Player 6 kills", type: 4, required: false },
-            { name: "p6_assists", description: "Player 6 assists", type: 4, required: false },
+            { name: "p6_tag", description: "Player 6 tag", type: 3, required: true },
+            { name: "p6_stats", description: "P6 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
           ],
         },
       ];

@@ -45,13 +45,27 @@ export class RenderService {
       else if (rank === 2) frame = "#C0C0C0";
       else if (rank === 3) frame = "#CD7F32";
 
-      // Try to load avatar if discordId exists
+      // Try to load avatar and get Discord nickname
       let avatarImage = null;
-      if (p.discordId && discordClient) {
+      let displayName = p.ign;
+      let userId = p.discordId;
+      
+      // If no discordId but IGN is a mention, extract the ID
+      if (!userId && p.ign && p.ign.match(/^<@!?(\d+)>$/)) {
+        const match = p.ign.match(/^<@!?(\d+)>$/);
+        if (match) userId = match[1];
+      }
+      
+      if (userId && discordClient) {
         try {
-          const user = await discordClient.users.fetch(p.discordId);
+          const user = await discordClient.users.fetch(userId);
           const avatarURL = user.displayAvatarURL({ extension: 'png', size: 128 });
           avatarImage = await loadImage(avatarURL);
+          
+          // Use Discord nickname if IGN is not set, is the same as Discord ID, or is a Discord mention
+          if (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/)) {
+            displayName = user.displayName || user.username;
+          }
         } catch (err) {
           // Avatar fetch failed, will use placeholder
         }
@@ -84,13 +98,149 @@ export class RenderService {
       // name & points
       ctx.font = `20px "${FONT_FAMILY}"`;
       ctx.fillStyle = "#FFFFFF";
-      ctx.fillText(`${rank}. ${p.ign}`, 140, y + 6);
+      ctx.fillText(`${rank}. ${displayName}`, 140, y + 6);
       ctx.font = `16px "${FONT_FAMILY}"`;
       ctx.fillStyle = "#BBBBBB";
       ctx.fillText(`${p.points} pts`, 140, y + 34);
 
       y += 80;
     }
+
+    return canvas.toBuffer("image/png");
+  }
+
+  async renderProfileCard(player: PlayerRecord, discordClient?: Client): Promise<Buffer> {
+    const width = 800;
+    const height = 200; // 4:1 aspect ratio
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext("2d");
+
+    // Background
+    ctx.fillStyle = "#0f1113";
+    ctx.fillRect(0, 0, width, height);
+
+    // Get Discord user info
+    let userId = player.discordId;
+    let displayName = player.ign;
+    let avatarImage = null;
+    
+    // Extract user ID from mention if needed
+    if (!userId && player.ign && player.ign.match(/^<@!?(\d+)>$/)) {
+      const match = player.ign.match(/^<@!?(\d+)>$/);
+      if (match) userId = match[1];
+    }
+    
+    if (userId && discordClient) {
+      try {
+        const user = await discordClient.users.fetch(userId);
+        const avatarURL = user.displayAvatarURL({ extension: 'png', size: 128 });
+        avatarImage = await loadImage(avatarURL);
+        if (!player.ign || player.ign === userId || player.ign.match(/^<@!?\d+>$/)) {
+          displayName = user.displayName || user.username;
+        }
+      } catch (err) {
+        // Avatar fetch failed
+      }
+    }
+
+    // Draw avatar
+    if (avatarImage) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(100, 100, 60, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(avatarImage, 40, 40, 120, 120);
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(100, 100, 60, 0, Math.PI * 2);
+      ctx.fillStyle = "#111213";
+      ctx.fill();
+    }
+
+    // Draw avatar frame
+    ctx.beginPath();
+    ctx.arc(100, 100, 60, 0, Math.PI * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#8943F9";
+    ctx.stroke();
+
+    // Player name
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `bold 28px "${FONT_FAMILY}"`;
+    ctx.fillText(displayName, 180, 50);
+
+    // Points
+    ctx.fillStyle = "#8943F9";
+    ctx.font = `20px "${FONT_FAMILY}"`;
+    ctx.fillText(`${player.points} pts`, 180, 80);
+
+    // Calculate stats from history
+    let totalKills = 0;
+    let totalDeaths = 0;
+    let totalAssists = 0;
+    let totalObjTime = 0;
+    let mvpCount = 0;
+
+    if (player.history) {
+      for (const entry of player.history) {
+        if (entry.meta && entry.meta.raw) {
+          const playerData = Array.isArray(entry.meta.raw) 
+            ? entry.meta.raw.find((p: any) => p.player_name === player.ign)
+            : null;
+          
+          if (playerData) {
+            totalKills += playerData.kills || 0;
+            totalDeaths += playerData.deaths || 0;
+            totalAssists += playerData.assists || 0;
+            totalObjTime += playerData.obj_time || 0;
+            if (playerData.mvp) mvpCount++;
+          }
+        }
+      }
+    }
+
+    const kda = ((totalKills + totalAssists) / Math.max(1, totalDeaths)).toFixed(2);
+
+    // Stats display
+    const statsY = 120;
+    const statsSpacing = 140;
+    
+    ctx.fillStyle = "#BBBBBB";
+    ctx.font = `14px "${FONT_FAMILY}"`;
+    
+    // Total Kills
+    ctx.fillText("TOTAL KILLS", 180, statsY);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `bold 24px "${FONT_FAMILY}"`;
+    ctx.fillText(totalKills.toString(), 180, statsY + 30);
+    
+    // KDA
+    ctx.fillStyle = "#BBBBBB";
+    ctx.font = `14px "${FONT_FAMILY}"`;
+    ctx.fillText("KDA", 180 + statsSpacing, statsY);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `bold 24px "${FONT_FAMILY}"`;
+    ctx.fillText(kda, 180 + statsSpacing, statsY + 30);
+    
+    // Total Obj Time
+    ctx.fillStyle = "#BBBBBB";
+    ctx.font = `14px "${FONT_FAMILY}"`;
+    ctx.fillText("OBJ TIME", 180 + statsSpacing * 2, statsY);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `bold 24px "${FONT_FAMILY}"`;
+    const objTimeMin = Math.floor(totalObjTime / 60);
+    const objTimeSec = totalObjTime % 60;
+    ctx.fillText(`${objTimeMin}:${objTimeSec.toString().padStart(2, '0')}`, 180 + statsSpacing * 2, statsY + 30);
+    
+    // MVP
+    ctx.fillStyle = "#BBBBBB";
+    ctx.font = `14px "${FONT_FAMILY}"`;
+    ctx.fillText("MVP", 180 + statsSpacing * 3, statsY);
+    ctx.fillStyle = "#FFD700";
+    ctx.font = `bold 24px "${FONT_FAMILY}"`;
+    ctx.fillText(mvpCount.toString(), 180 + statsSpacing * 3, statsY + 30);
 
     return canvas.toBuffer("image/png");
   }
