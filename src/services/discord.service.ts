@@ -19,6 +19,7 @@ import { GroqService } from "./groq.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
 import { LogsService } from "./logs.service";
+import { ConfigService } from "./config.service";
 import { IMAGE_WIDTH, IMAGE_HEIGHT, FONT_FAMILY } from "../config/constants";
 
 dotenv.config();
@@ -32,6 +33,7 @@ export class DiscordService {
   points: PointsService;
   renderer: RenderService;
   logs: LogsService;
+  config: ConfigService;
   channelId: string;
   logChannelId: string;
   leaderboardMessageId?: string;
@@ -54,11 +56,27 @@ export class DiscordService {
     this.points = new PointsService();
     this.renderer = new RenderService();
     this.logs = new LogsService();
+    this.config = new ConfigService();
 
-    this.channelId = process.env.RESULTS_CHANNEL_ID || "";
-    this.logChannelId = process.env.LOG_CHANNEL_ID || "";
+    this.channelId = this.config.getResultsChannelId() || "";
+    this.logChannelId = this.config.getLogChannelId() || "";
 
     this.setup();
+  }
+
+  // Check if user has admin or manager role permissions
+  private hasManagerPermission(interaction: any): boolean {
+    const member = interaction.member;
+    if (!member) return false;
+    
+    // Check if user is server administrator
+    if (member.permissions?.has("Administrator")) return true;
+    
+    // Check if user has the manager role
+    const managerRoleId = this.config.getManagerRoleId();
+    if (managerRoleId && member.roles?.cache?.has(managerRoleId)) return true;
+    
+    return false;
   }
 
   async setup() {
@@ -224,6 +242,11 @@ export class DiscordService {
           const rec = this.points.setIGN(interaction.user.id, ign);
           await interaction.reply({ content: `IGN set to **${ign}**`, ephemeral: true });
         } else if (name === "addpoints") {
+          if (!this.hasManagerPermission(interaction)) {
+            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can add points.", ephemeral: true });
+            return;
+          }
+          
           const ign = interaction.options.getString("ign", true);
           const pts = interaction.options.getInteger("points", true);
           const kills = interaction.options.getInteger("kills", false) || 0;
@@ -247,6 +270,11 @@ export class DiscordService {
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "editpoints") {
+          if (!this.hasManagerPermission(interaction)) {
+            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can edit points.", ephemeral: true });
+            return;
+          }
+          
           const ign = interaction.options.getString("ign", true);
           const pts = interaction.options.getInteger("points", true);
           const kills = interaction.options.getInteger("kills", false);
@@ -270,12 +298,22 @@ export class DiscordService {
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "removepoints") {
+          if (!this.hasManagerPermission(interaction)) {
+            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can remove players.", ephemeral: true });
+            return;
+          }
+          
           const ign = interaction.options.getString("ign", true);
           this.points.removePlayerByIGN(ign);
           await interaction.reply({ content: `Removed ${ign} from leaderboard.`, ephemeral: true });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "recmanual") {
+          if (!this.hasManagerPermission(interaction)) {
+            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can record matches manually.", ephemeral: true });
+            return;
+          }
+          
           const matchResult = interaction.options.getString("match_result", true);
           
           // Build player array from tag and stats fields (all 6 players with full stats)
@@ -357,6 +395,11 @@ export class DiscordService {
           const embed = new EmbedBuilder().setTitle(`🏆 Leaderboard (${sortBy})`).setColor(0x8943F9).setImage("attachment://leaderboard.png");
           await interaction.editReply({ embeds: [embed], files: [attach] });
         } else if (name === "recordimage") {
+          if (!this.hasManagerPermission(interaction)) {
+            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can record matches from images.", ephemeral: true });
+            return;
+          }
+          
           await interaction.deferReply();
           
           const imageAttachment = interaction.options.getAttachment("image", true);
@@ -445,6 +488,11 @@ export class DiscordService {
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "editgame") {
+          if (!this.hasManagerPermission(interaction)) {
+            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can edit game records.", ephemeral: true });
+            return;
+          }
+          
           const gameId = interaction.options.getString("game_id", true);
           const ign = interaction.options.getString("ign", true);
           const kills = interaction.options.getInteger("kills", false);
@@ -492,6 +540,56 @@ export class DiscordService {
           } else {
             await interaction.editReply({ content: "✅ No duplicate records found. All player records are unique!" });
           }
+        } else if (name === "clearleaderboard") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            return;
+          }
+          
+          await interaction.deferReply({ ephemeral: true });
+          const data = this.points.getLeaderboard();
+          for (const player of data) {
+            this.points.removePlayerByIGN(player.ign);
+          }
+          await interaction.editReply({ content: `✅ Cleared all ${data.length} players from the leaderboard!` });
+          this.cachePlayers = this.points.getLeaderboard();
+          await this.postOrUpdateLeaderboard();
+        } else if (name === "setlogchannel") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            return;
+          }
+          
+          const channel = interaction.options.getChannel("channel", true);
+          this.config.setLogChannelId(channel.id);
+          this.logChannelId = channel.id;
+          await interaction.reply({ content: `✅ Log channel set to <#${channel.id}>`, ephemeral: true });
+        } else if (name === "setresultschannel") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            return;
+          }
+          
+          const channel = interaction.options.getChannel("channel", true);
+          this.config.setResultsChannelId(channel.id);
+          this.channelId = channel.id;
+          
+          // Clear existing leaderboard message ID and post new one in the new channel
+          this.leaderboardMessageId = undefined;
+          await interaction.reply({ content: `✅ Results channel set to <#${channel.id}>. Posting leaderboard...`, ephemeral: true });
+          
+          // Post leaderboard in new channel
+          this.cachePlayers = this.points.getLeaderboard();
+          await this.postOrUpdateLeaderboard();
+        } else if (name === "setmanagerrole") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            return;
+          }
+          
+          const role = interaction.options.getRole("role", true);
+          this.config.setManagerRoleId(role.id);
+          await interaction.reply({ content: `✅ Manager role set to <@&${role.id}>. Members with this role can now use manager commands.`, ephemeral: true });
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -670,6 +768,35 @@ export class DiscordService {
         {
           name: "mergeduplicates",
           description: "Merge duplicate player records (combines points and history)",
+        },
+        {
+          name: "clearleaderboard",
+          description: "Clear all players from the leaderboard (Admin only)",
+          default_member_permissions: "0",
+        },
+        {
+          name: "setlogchannel",
+          description: "Set the log channel for match records (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            { name: "channel", description: "The log channel", type: 7, required: true }
+          ],
+        },
+        {
+          name: "setresultschannel",
+          description: "Set the results channel for automatic match detection (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            { name: "channel", description: "The results channel", type: 7, required: true }
+          ],
+        },
+        {
+          name: "setmanagerrole",
+          description: "Set the manager role for command permissions (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            { name: "role", description: "The manager role", type: 8, required: true }
+          ],
         },
       ];
       await rest.put(Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""), { body: commands });
