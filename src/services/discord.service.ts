@@ -134,16 +134,6 @@ export class DiscordService {
             await this.postOrUpdateLeaderboard();
             return;
           }
-
-          // Handle leaderboard sorting
-          if (id.startsWith("sort_")) {
-            await interaction.deferUpdate();
-            const sortType = id.replace("sort_", "");
-            this.currentSortBy = sortType;
-            this.currentPage = 1; // Reset to page 1 when changing sort
-            await this.postOrUpdateLeaderboard();
-            return;
-          }
           
           // Handle player tagging buttons (tag_1, tag_2, etc.)
           if (id.startsWith("tag_")) {
@@ -188,6 +178,16 @@ export class DiscordService {
         // Handle select menu interactions
         if (interaction.isStringSelectMenu()) {
           const id = interaction.customId;
+          
+          // Handle leaderboard sorting
+          if (id === "leaderboard_sort") {
+            await interaction.deferUpdate();
+            this.currentSortBy = interaction.values[0];
+            this.currentPage = 1; // Reset to page 1 when changing sort
+            await this.postOrUpdateLeaderboard();
+            return;
+          }
+          
           if (id.startsWith("select_player_")) {
             const [_, __, rankStr, matchId] = id.split("_");
             const rank = parseInt(rankStr);
@@ -748,14 +748,50 @@ export class DiscordService {
         new ButtonBuilder().setCustomId("next_page").setLabel("▶").setStyle(ButtonStyle.Secondary).setDisabled(this.currentPage >= totalPages)
       );
 
-      // Sorting buttons
-      const sortRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("sort_points").setLabel("Points").setStyle(this.currentSortBy === "points" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("sort_kd").setLabel("K/D").setStyle(this.currentSortBy === "kd" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("sort_kills").setLabel("Kills").setStyle(this.currentSortBy === "kills" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("sort_objective_time").setLabel("Obj Time").setStyle(this.currentSortBy === "objective_time" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("sort_mvp").setLabel("MVP").setStyle(this.currentSortBy === "mvp" ? ButtonStyle.Primary : ButtonStyle.Secondary)
-      );
+      // Sorting dropdown menu
+      const { StringSelectMenuBuilder } = await import("discord.js");
+      const sortMenu = new StringSelectMenuBuilder()
+        .setCustomId("leaderboard_sort")
+        .setPlaceholder(`Sort by: ${sortDisplay}`)
+        .addOptions([
+          {
+            label: "Points",
+            description: "Sort by total points",
+            value: "points",
+            emoji: "🏆",
+            default: this.currentSortBy === "points"
+          },
+          {
+            label: "K/D Ratio",
+            description: "Sort by Kill/Death ratio",
+            value: "kd",
+            emoji: "⚔️",
+            default: this.currentSortBy === "kd"
+          },
+          {
+            label: "Kills",
+            description: "Sort by total kills",
+            value: "kills",
+            emoji: "💀",
+            default: this.currentSortBy === "kills"
+          },
+          {
+            label: "Obj Time",
+            description: "Sort by objective time",
+            value: "objective_time",
+            emoji: "⏱️",
+            default: this.currentSortBy === "objective_time"
+          },
+          {
+            label: "MVP",
+            description: "Sort by MVP count",
+            value: "mvp",
+            emoji: "⭐",
+            default: this.currentSortBy === "mvp"
+          }
+        ]);
+      
+      const sortRow = new ActionRowBuilder<typeof sortMenu>().addComponents(sortMenu);
 
       if (this.leaderboardMessageId) {
         const msg = await (ch as any).messages.fetch(this.leaderboardMessageId);
