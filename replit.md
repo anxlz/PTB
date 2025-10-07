@@ -1,7 +1,7 @@
 # Discord Bot - Team Score Tracker
 
 ## Overview
-This is a Discord bot built with NestJS and TypeScript that automatically tracks game match scores from screenshots. The bot uses Google Cloud Vision for OCR text extraction and OpenAI for intelligent scoreboard parsing and point assignment.
+This is a Discord bot built with NestJS and TypeScript that automatically tracks game match scores from screenshots. The bot uses Google Cloud Vision for OCR text extraction and Ollama (local AI) for intelligent scoreboard parsing and point assignment.
 
 ## Purpose
 - Automatically extracts player stats from game scoreboard screenshots
@@ -18,7 +18,15 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 
 ## Recent Changes (October 7, 2025)
 
-### Latest Updates (Session 2)
+### Latest Updates (Session 3)
+- **Replaced Gemini with Ollama**: Migrated from Google Gemini API to Ollama (local AI) for free, private AI features
+  - Created new OllamaService replacing GeminiService
+  - Uses Qwen 2.5 model optimized for JSON structured output
+  - Updated scoreboard extraction and point decision logic to use Ollama
+  - Removed @google/genai package and added ollama npm package
+  - All AI processing now runs locally without API costs
+
+### Earlier Updates (Session 2)
 - **Fixed Google Cloud Vision OCR**: Set up proper credentials loading for data scraping
   - Added credentials file loading with path resolution
   - OCR now works correctly with Google Cloud Vision API
@@ -62,7 +70,7 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 ### Tech Stack
 - **Framework**: NestJS with TypeScript
 - **Discord**: discord.js v14
-- **AI/ML**: Google Gemini API (gemini-2.5-flash), Google Cloud Vision API
+- **AI/ML**: Ollama (local AI with Qwen 2.5 model), Google Cloud Vision API
 - **Rendering**: Canvas API for leaderboard images with Discord avatars
 - **Runtime**: Node.js 20 with ts-node
 
@@ -78,7 +86,7 @@ src/
 ├── services/          # Core services
 │   ├── discord.service.ts      # Main bot logic
 │   ├── google-vision.service.ts # OCR text extraction
-│   ├── gemini.service.ts       # AI scoreboard parsing with Gemini
+│   ├── ollama.service.ts       # AI scoreboard parsing with Ollama
 │   ├── points.service.ts       # Point management
 │   ├── render.service.ts       # Leaderboard image rendering with avatars
 │   └── logs.service.ts         # Logging utility
@@ -97,7 +105,7 @@ assets/
 #### 1. Automatic Score Tracking
 - Monitors RESULTS_CHANNEL_ID for screenshot uploads
 - Uses Google Cloud Vision OCR to extract text from images
-- Uses Gemini AI to parse scoreboard data and validate format
+- Uses Ollama (local AI) to parse scoreboard data and validate format
 - Automatically assigns points (-15 to +15) based on player performance
 - Updates leaderboard and logs results
 
@@ -126,8 +134,8 @@ assets/
 - `RESULTS_CHANNEL_ID` - Channel for match results
 - `LOG_CHANNEL_ID` - Channel for bot logs
 - `OWNER_ID` - Discord user ID of bot owner
-- `GEMINI_API_KEY` - Google Gemini API key
 - `GOOGLE_APPLICATION_CREDENTIALS` - Path to Google Cloud credentials JSON
+- `OLLAMA_HOST` - Ollama server URL (default: http://localhost:11434)
 
 ### Optional Configuration
 - `UPDATE_INTERVAL_SECONDS` - Leaderboard update interval (default: 60)
@@ -136,8 +144,8 @@ assets/
 
 1. **Image Upload**: User posts a game scoreboard screenshot in the results channel
 2. **OCR Processing**: Google Cloud Vision extracts text from the image
-3. **AI Parsing**: Gemini AI analyzes the text and extracts player stats (name, kills, deaths, assists, rating, obj_time)
-4. **Point Assignment**: Gemini assigns points based on performance (-15 to +15), considering K/D ratio, objective time, and rating
+3. **AI Parsing**: Ollama (local AI) analyzes the text and extracts player stats (name, kills, deaths, assists, rating, obj_time)
+4. **Point Assignment**: Ollama assigns points based on performance (-15 to +15), considering K/D ratio, objective time, and rating
 5. **Storage**: Points are added to the player's total in points.json
 6. **Logging**: Match details are logged to the log channel
 7. **Update**: Leaderboard is automatically updated and displayed with player avatars
@@ -162,8 +170,15 @@ This executes: `ts-node -r tsconfig-paths/register src/main.ts`
 ### Dependencies
 - Canvas rendering requires system libraries (installed via Nix)
 - Google Cloud Vision v4.x for OCR
-- Google GenAI SDK (@google/genai) for Gemini AI features
+- Ollama npm package for local AI inference
 - Discord.js v14 with proper type guards
+
+### Ollama Setup
+To use this bot, you need to have Ollama running locally:
+1. Install Ollama from https://ollama.com
+2. Pull the Qwen 2.5 model: `ollama pull qwen2.5:7b`
+3. Ensure Ollama is running on http://localhost:11434 (default)
+4. The bot will automatically connect to Ollama for AI processing
 
 ## User Preferences
 None specified yet.
