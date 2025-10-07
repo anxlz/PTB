@@ -37,6 +37,8 @@ export class DiscordService {
   leaderboardMessageId?: string;
   currentPage = 1;
   cachePlayers = [];
+  usernameCache: Map<string, { name: string, timestamp: number }> = new Map();
+  CACHE_DURATION = 300000; // 5 minutes in milliseconds
 
   constructor() {
     this.client = new Client({
@@ -420,6 +422,28 @@ export class DiscordService {
     }
   }
 
+  async getCachedUsername(userId: string, fallbackName: string): Promise<string> {
+    const now = Date.now();
+    const cached = this.usernameCache.get(userId);
+    
+    // Return cached name if still valid
+    if (cached && (now - cached.timestamp) < this.CACHE_DURATION) {
+      return cached.name;
+    }
+    
+    // Fetch and cache new name
+    try {
+      const user = await this.client.users.fetch(userId);
+      const displayName = user.displayName || user.username;
+      this.usernameCache.set(userId, { name: displayName, timestamp: now });
+      return displayName;
+    } catch (err) {
+      // On error, use fallback and cache it temporarily
+      this.usernameCache.set(userId, { name: fallbackName, timestamp: now });
+      return fallbackName;
+    }
+  }
+
   async updateBotStatus() {
     try {
       const top3 = this.cachePlayers.slice(0, 3);
@@ -435,7 +459,7 @@ export class DiscordService {
         return;
       }
 
-      // Format top 3 players for status with Discord nicknames
+      // Format top 3 players for status with cached Discord nicknames
       const playerNames = await Promise.all(top3.map(async (p) => {
         let displayName = p.ign || 'Unknown';
         let userId = p.discordId;
@@ -446,16 +470,9 @@ export class DiscordService {
           if (match) userId = match[1];
         }
         
-        // Fetch Discord user to get their display name
-        if (userId) {
-          try {
-            const user = await this.client.users.fetch(userId);
-            if (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/)) {
-              displayName = user.displayName || user.username;
-            }
-          } catch (err) {
-            // Keep original name if fetch fails
-          }
+        // Use cached username to avoid rate limiting
+        if (userId && (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/))) {
+          displayName = await this.getCachedUsername(userId, displayName);
         }
         
         return displayName;

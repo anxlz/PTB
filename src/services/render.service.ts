@@ -97,9 +97,28 @@ export class RenderService {
 
       // Add crown for 1st place
       if (rank === 1) {
+        const crownX = ax - radius - 5;
+        const crownY = ay - radius - 5;
+        const crownSize = 20;
+        
         ctx.fillStyle = "#FFD700"; // Gold color
-        ctx.font = `32px Arial`;
-        ctx.fillText("👑", ax - radius - 10, ay - radius + 10);
+        ctx.beginPath();
+        // Draw crown shape
+        ctx.moveTo(crownX, crownY + crownSize);
+        ctx.lineTo(crownX, crownY + crownSize * 0.6);
+        ctx.lineTo(crownX + crownSize * 0.25, crownY + crownSize * 0.3);
+        ctx.lineTo(crownX + crownSize * 0.5, crownY + crownSize * 0.6);
+        ctx.lineTo(crownX + crownSize * 0.75, crownY);
+        ctx.lineTo(crownX + crownSize, crownY + crownSize * 0.6);
+        ctx.lineTo(crownX + crownSize, crownY + crownSize);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Add small circles at crown points
+        ctx.beginPath();
+        ctx.arc(crownX + crownSize * 0.25, crownY + crownSize * 0.3, 2, 0, Math.PI * 2);
+        ctx.arc(crownX + crownSize * 0.75, crownY, 2, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // name & points
