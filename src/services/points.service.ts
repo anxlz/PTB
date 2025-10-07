@@ -33,7 +33,9 @@ export class PointsService {
 
   getLeaderboard() {
     const data = this.read();
-    return data.sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
+    // Filter out hidden and blacklisted players
+    const filtered = data.filter(p => !p.hidden && !p.blacklisted);
+    return filtered.sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
   }
 
   findByIGN(ign: string) {
@@ -69,7 +71,8 @@ export class PointsService {
       rec.points = (rec.points || 0) + pts;
     }
     rec.history = rec.history || [];
-    rec.history.push({ pts, meta, time: new Date().toISOString() });
+    const gameId = this.generateGameId();
+    rec.history.push({ gameId, pts, meta, time: new Date().toISOString() });
     this.write(data);
     return rec;
   }
@@ -84,7 +87,8 @@ export class PointsService {
       rec.points = pts;
     }
     rec.history = rec.history || [];
-    rec.history.push({ action: "set", pts, meta, time: new Date().toISOString() });
+    const gameId = this.generateGameId();
+    rec.history.push({ gameId, action: "set", pts, meta, time: new Date().toISOString() });
     this.write(data);
     return rec;
   }
@@ -92,6 +96,55 @@ export class PointsService {
   removePlayerByIGN(ign: string) {
     let data = this.read();
     data = data.filter((p) => p.ign.toLowerCase() !== ign.toLowerCase());
+    this.write(data);
+    return true;
+  }
+
+  private generateGameId(): string {
+    return `game_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  unblacklistPlayer(ign: string) {
+    const data = this.read();
+    const rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
+    if (rec) {
+      rec.blacklisted = false;
+      this.write(data);
+    }
+    return rec;
+  }
+
+  hidePlayer(ign: string, hide: boolean) {
+    const data = this.read();
+    const rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
+    if (rec) {
+      rec.hidden = hide;
+      this.write(data);
+    }
+    return rec;
+  }
+
+  editGameRecord(gameId: string, ign: string, updates: any): boolean {
+    const data = this.read();
+    const rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
+    if (!rec || !rec.history) return false;
+
+    const gameRecord = rec.history.find((h: any) => h.gameId === gameId);
+    if (!gameRecord || !gameRecord.meta || !gameRecord.meta.raw) return false;
+
+    const playerData = Array.isArray(gameRecord.meta.raw) 
+      ? gameRecord.meta.raw.find((p: any) => p.player_name === ign)
+      : null;
+
+    if (!playerData) return false;
+
+    // Update the player stats
+    if (updates.kills !== undefined) playerData.kills = updates.kills;
+    if (updates.deaths !== undefined) playerData.deaths = updates.deaths;
+    if (updates.assists !== undefined) playerData.assists = updates.assists;
+    if (updates.obj_time !== undefined) playerData.obj_time = updates.obj_time;
+    if (updates.mvp !== undefined) playerData.mvp = updates.mvp;
+
     this.write(data);
     return true;
   }

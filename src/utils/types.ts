@@ -13,4 +13,6 @@ export interface PlayerRecord {
   ign: string;
   points: number;
   history?: Array<any>;
+  blacklisted?: boolean;
+  hidden?: boolean;
 }

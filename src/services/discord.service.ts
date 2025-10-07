@@ -221,14 +221,46 @@ export class DiscordService {
         } else if (name === "addpoints") {
           const ign = interaction.options.getString("ign", true);
           const pts = interaction.options.getInteger("points", true);
-          const rec = this.points.addPointsByIGN(ign, pts, { source: "manual", by: interaction.user.id });
+          const kills = interaction.options.getInteger("kills", false) || 0;
+          const obj_time = interaction.options.getInteger("obj_time", false) || 0;
+          const mvp = interaction.options.getInteger("mvp", false) || 0;
+          
+          const meta: any = { source: "manual", by: interaction.user.id };
+          if (kills > 0 || obj_time > 0 || mvp > 0) {
+            meta.raw = [{
+              player_name: ign,
+              kills,
+              deaths: 0,
+              assists: 0,
+              obj_time,
+              mvp: mvp > 0 ? true : false
+            }];
+          }
+          
+          const rec = this.points.addPointsByIGN(ign, pts, meta);
           await interaction.reply({ content: `Added ${pts} points to **${ign}**. New total: ${rec.points}`, ephemeral: true });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "editpoints") {
           const ign = interaction.options.getString("ign", true);
           const pts = interaction.options.getInteger("points", true);
-          const rec = this.points.setPointsByIGN(ign, pts, { source: "manual", by: interaction.user.id });
+          const kills = interaction.options.getInteger("kills", false);
+          const obj_time = interaction.options.getInteger("obj_time", false);
+          const mvp = interaction.options.getInteger("mvp", false);
+          
+          const meta: any = { source: "manual", by: interaction.user.id };
+          if (kills !== null || obj_time !== null || mvp !== null) {
+            meta.raw = [{
+              player_name: ign,
+              kills: kills || 0,
+              deaths: 0,
+              assists: 0,
+              obj_time: obj_time || 0,
+              mvp: mvp && mvp > 0 ? true : false
+            }];
+          }
+          
+          const rec = this.points.setPointsByIGN(ign, pts, meta);
           await interaction.reply({ content: `Set points for **${ign}** to ${pts}.`, ephemeral: true });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
@@ -407,6 +439,48 @@ export class DiscordService {
           
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
+        } else if (name === "unblacklist") {
+          const ign = interaction.options.getString("ign", true);
+          this.points.unblacklistPlayer(ign);
+          await interaction.reply({ content: `Removed **${ign}** from blacklist.`, ephemeral: true });
+        } else if (name === "hide") {
+          const ign = interaction.options.getString("ign", true);
+          const action = interaction.options.getString("action", true);
+          
+          if (action === "hide") {
+            this.points.hidePlayer(ign, true);
+            await interaction.reply({ content: `Hidden **${ign}** from leaderboard.`, ephemeral: true });
+          } else if (action === "unhide") {
+            this.points.hidePlayer(ign, false);
+            await interaction.reply({ content: `Unhidden **${ign}** from leaderboard.`, ephemeral: true });
+          }
+          
+          this.cachePlayers = this.points.getLeaderboard();
+          await this.postOrUpdateLeaderboard();
+        } else if (name === "editgame") {
+          const gameId = interaction.options.getString("game_id", true);
+          const ign = interaction.options.getString("ign", true);
+          const kills = interaction.options.getInteger("kills", false);
+          const deaths = interaction.options.getInteger("deaths", false);
+          const assists = interaction.options.getInteger("assists", false);
+          const obj_time = interaction.options.getInteger("obj_time", false);
+          const mvp = interaction.options.getInteger("mvp", false);
+          
+          const updates: any = {};
+          if (kills !== null) updates.kills = kills;
+          if (deaths !== null) updates.deaths = deaths;
+          if (assists !== null) updates.assists = assists;
+          if (obj_time !== null) updates.obj_time = obj_time;
+          if (mvp !== null) updates.mvp = mvp > 0 ? true : false;
+          
+          const success = this.points.editGameRecord(gameId, ign, updates);
+          if (success) {
+            await interaction.reply({ content: `Updated game record **${gameId}** for **${ign}**.`, ephemeral: true });
+            this.cachePlayers = this.points.getLeaderboard();
+            await this.postOrUpdateLeaderboard();
+          } else {
+            await interaction.reply({ content: `Game record **${gameId}** not found for player **${ign}**.`, ephemeral: true });
+          }
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -452,6 +526,9 @@ export class DiscordService {
           options: [
             { name: "ign", description: "Player IGN", type: 3, required: true },
             { name: "points", description: "Points to add", type: 4, required: true },
+            { name: "kills", description: "Kills to add", type: 4, required: false },
+            { name: "obj_time", description: "Objective time in seconds to add", type: 4, required: false },
+            { name: "mvp", description: "MVP count to add (0 or 1)", type: 4, required: false },
           ],
         },
         {
@@ -460,6 +537,9 @@ export class DiscordService {
           options: [
             { name: "ign", description: "Player IGN", type: 3, required: true },
             { name: "points", description: "Points to set", type: 4, required: true },
+            { name: "kills", description: "Kills to set", type: 4, required: false },
+            { name: "obj_time", description: "Objective time in seconds to set", type: 4, required: false },
+            { name: "mvp", description: "MVP count to set (0 or 1)", type: 4, required: false },
           ],
         },
         {
@@ -545,6 +625,43 @@ export class DiscordService {
                 { name: "MVP Count", value: "mvp" }
               ]
             }
+          ],
+        },
+        {
+          name: "unblacklist",
+          description: "Remove a player from the blacklist",
+          options: [
+            { name: "ign", description: "Player IGN", type: 3, required: true }
+          ],
+        },
+        {
+          name: "hide",
+          description: "Hide/unhide a player from leaderboard",
+          options: [
+            { name: "ign", description: "Player IGN", type: 3, required: true },
+            {
+              name: "action",
+              description: "Hide or unhide",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "Hide from leaderboard", value: "hide" },
+                { name: "Unhide from leaderboard", value: "unhide" }
+              ]
+            }
+          ],
+        },
+        {
+          name: "editgame",
+          description: "Edit a specific game record by ID",
+          options: [
+            { name: "game_id", description: "Game record ID", type: 3, required: true },
+            { name: "ign", description: "Player IGN", type: 3, required: true },
+            { name: "kills", description: "New kills value", type: 4, required: false },
+            { name: "deaths", description: "New deaths value", type: 4, required: false },
+            { name: "assists", description: "New assists value", type: 4, required: false },
+            { name: "obj_time", description: "New objective time in seconds", type: 4, required: false },
+            { name: "mvp", description: "MVP status (0 or 1)", type: 4, required: false },
           ],
         },
       ];
