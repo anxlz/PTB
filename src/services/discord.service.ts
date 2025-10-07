@@ -564,7 +564,7 @@ export class DiscordService {
           this.config.setLogChannelId(channel.id);
           this.logChannelId = channel.id;
           await interaction.reply({ content: `✅ Log channel set to <#${channel.id}>`, ephemeral: true });
-        } else if (name === "setresultschannel") {
+        } else if (name === "setleaderboard") {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
             return;
@@ -576,7 +576,7 @@ export class DiscordService {
           
           // Clear existing leaderboard message ID and post new one in the new channel
           this.leaderboardMessageId = undefined;
-          await interaction.reply({ content: `✅ Results channel set to <#${channel.id}>. Posting leaderboard...`, ephemeral: true });
+          await interaction.reply({ content: `✅ Leaderboard channel set to <#${channel.id}>. Posting leaderboard...`, ephemeral: true });
           
           // Post leaderboard in new channel
           this.cachePlayers = this.points.getLeaderboard();
@@ -783,11 +783,11 @@ export class DiscordService {
           ],
         },
         {
-          name: "setresultschannel",
-          description: "Set the results channel for automatic match detection (Admin only)",
+          name: "setleaderboard",
+          description: "Set the leaderboard channel for automatic match detection (Admin only)",
           default_member_permissions: "0",
           options: [
-            { name: "channel", description: "The results channel", type: 7, required: true }
+            { name: "channel", description: "The leaderboard channel", type: 7, required: true }
           ],
         },
         {
