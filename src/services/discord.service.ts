@@ -41,13 +41,26 @@ export class DiscordService {
   currentSortBy: string = "points";
   cachePlayers = [];
   autoRecordEnabled: boolean = true; // Toggle for automatic match recording
-  usernameCache: Map<string, { name: string, timestamp: number }> = new Map();
+  usernameCache: Map<string, { name: string; timestamp: number }> = new Map();
   CACHE_DURATION = 300000; // 5 minutes in milliseconds
-  pendingMatches: Map<string, { players: any[], applied: any[], messageUrl: string, imageUrl: string, tags: Map<number, string> }> = new Map();
+  pendingMatches: Map<
+    string,
+    {
+      players: any[];
+      applied: any[];
+      messageUrl: string;
+      imageUrl: string;
+      tags: Map<number, string>;
+    }
+  > = new Map();
 
   constructor() {
     this.client = new Client({
-      intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+      intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.MessageContent,
+      ],
       partials: [Partials.Channel],
     });
 
@@ -68,14 +81,14 @@ export class DiscordService {
   private hasManagerPermission(interaction: any): boolean {
     const member = interaction.member;
     if (!member) return false;
-    
+
     // Check if user is server administrator
     if (member.permissions?.has("Administrator")) return true;
-    
+
     // Check if user has the manager role
     const managerRoleId = this.config.getManagerRoleId();
     if (managerRoleId && member.roles?.cache?.has(managerRoleId)) return true;
-    
+
     return false;
   }
 
@@ -85,7 +98,7 @@ export class DiscordService {
 
     this.client.once("ready", async () => {
       this.logger.log(`Discord ready: ${this.client.user?.tag}`);
-      
+
       // ensure initial leaderboard post (will update status after loading players)
       this.ensureLeaderboardMessage();
     });
@@ -94,52 +107,57 @@ export class DiscordService {
     this.client.on("messageCreate", async (msg: Message) => {
       try {
         if (!msg.guild) return;
-        
+
         // Check if message is from any of the configured results channels
         const resultsChannels = this.config.getResultsChannelIds();
         if (!resultsChannels.includes(msg.channelId)) return;
-        
+
         // Check if automatic recording is enabled
         if (!this.autoRecordEnabled) return;
-        
+
         if (!msg.attachments || msg.attachments.size === 0) return;
         // find first attachment that is an image
-        const image = msg.attachments.find((a) => a.contentType?.startsWith("image") || a.url?.match(/\.(png|jpg|jpeg)$/i));
+        const image = msg.attachments.find(
+          (a) =>
+            a.contentType?.startsWith("image") ||
+            a.url?.match(/\.(png|jpg|jpeg)$/i),
+        );
         if (!image) return;
         const url = image.url;
-        
+
         // Process OCR FIRST before deleting the message (to keep the image URL valid)
         const ocrText = await this.ocr.extractTextFromImageUrl(url);
-        
+
         // Now delete original message and resend in embed format with timestamp
         let resentMsg: Message | null = null;
         try {
           const author = msg.author;
           const originalContent = msg.content || "";
-          
+
           const embed = new EmbedBuilder()
-            .setAuthor({ name: author.displayName || author.username, iconURL: author.displayAvatarURL() })
             .setDescription(originalContent || "Match Screenshot")
             .setImage(url)
-            .setColor(0x5865F2)
-            .setFooter({ text: `Posted on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}` })
+            .setColor(0x5865f2)
+            .setFooter({
+              text: `Posted on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`,
+            })
             .setTimestamp();
-          
+
           resentMsg = await (msg.channel as any).send({ embeds: [embed] });
           await msg.delete();
-          
+
           // Update msg reference to the new message for further processing
           msg = resentMsg as Message;
         } catch (err) {
           this.logger.error("Failed to delete and resend message", err);
         }
-        
+
         // Continue with OCR processing
         if (!ocrText || ocrText.trim().length < 10) {
           await this.logInvalid(msg, url, "No OCR text found");
           return;
         }
-        
+
         const players = await this.groq.extractScoreboard(ocrText);
         if (!players || players.length === 0) {
           await this.logInvalid(msg, url, "Could not extract scoreboard JSON");
@@ -147,7 +165,12 @@ export class DiscordService {
         }
         // normalize negative/positive
         for (const p of players) {
-          p.negative = (typeof p.kills === "number" && typeof p.deaths === "number" && p.kills < p.deaths) ? 1 : 0;
+          p.negative =
+            typeof p.kills === "number" &&
+            typeof p.deaths === "number" &&
+            p.kills < p.deaths
+              ? 1
+              : 0;
         }
         // decide points via Groq AI
         const pointsDecisions = await this.groq.decidePointsForPlayers(players);
@@ -173,63 +196,82 @@ export class DiscordService {
       try {
         if (interaction.isButton()) {
           const id = interaction.customId;
-          
+
           // Handle leaderboard pagination
           if (id === "prev_page" || id === "next_page") {
             await interaction.deferUpdate();
-            if (id === "prev_page") this.currentPage = Math.max(1, this.currentPage - 1);
+            if (id === "prev_page")
+              this.currentPage = Math.max(1, this.currentPage - 1);
             else if (id === "next_page") {
-              const total = Math.max(1, Math.ceil(this.cachePlayers.length / 5));
+              const total = Math.max(
+                1,
+                Math.ceil(this.cachePlayers.length / 5),
+              );
               this.currentPage = Math.min(total, this.currentPage + 1);
             }
             await this.postOrUpdateLeaderboard();
             return;
           }
-          
+
           // Handle player tagging buttons (tag_1, tag_2, etc.)
           if (id.startsWith("tag_")) {
             const [_, rankStr, matchId] = id.split("_");
             const rank = parseInt(rankStr);
             const pendingMatch = this.pendingMatches.get(matchId);
-            
+
             if (!pendingMatch) {
-              await interaction.reply({ content: "Match data expired or already processed.", ephemeral: true });
+              await interaction.reply({
+                content: "Match data expired or already processed.",
+                ephemeral: true,
+              });
               return;
             }
-            
+
             // Get all players from leaderboard for selection
             const allPlayers = this.points.getLeaderboard();
-            const options = allPlayers.slice(0, 25).map(p => ({
+            const options = allPlayers.slice(0, 25).map((p) => ({
               label: p.ign,
               value: p.ign,
-              description: `${p.points} pts`
+              description: `${p.points} pts`,
             }));
-            
+
             if (options.length === 0) {
-              await interaction.reply({ content: "No players available. Players must use /setign first.", ephemeral: true });
+              await interaction.reply({
+                content:
+                  "No players available. Players must use /setign first.",
+                ephemeral: true,
+              });
               return;
             }
-            
-            const { StringSelectMenuBuilder, ActionRowBuilder } = await import("discord.js");
+
+            const { StringSelectMenuBuilder, ActionRowBuilder } = await import(
+              "discord.js"
+            );
             const selectMenu = new StringSelectMenuBuilder()
               .setCustomId(`select_player_${rank}_${matchId}`)
               .setPlaceholder(`Select player for rank ${rank}`)
               .addOptions(options);
-            
-            const row = new ActionRowBuilder<typeof selectMenu>().addComponents(selectMenu);
-            
-            await interaction.reply({ content: `Select player for rank ${rank}:`, components: [row], ephemeral: true });
+
+            const row = new ActionRowBuilder<typeof selectMenu>().addComponents(
+              selectMenu,
+            );
+
+            await interaction.reply({
+              content: `Select player for rank ${rank}:`,
+              components: [row],
+              ephemeral: true,
+            });
             return;
           }
-          
+
           await interaction.deferUpdate();
           return;
         }
-        
+
         // Handle select menu interactions
         if (interaction.isStringSelectMenu()) {
           const id = interaction.customId;
-          
+
           // Handle leaderboard sorting
           if (id === "leaderboard_sort") {
             await interaction.deferUpdate();
@@ -238,21 +280,27 @@ export class DiscordService {
             await this.postOrUpdateLeaderboard();
             return;
           }
-          
+
           if (id.startsWith("select_player_")) {
             const [_, __, rankStr, matchId] = id.split("_");
             const rank = parseInt(rankStr);
             const selectedIgn = interaction.values[0];
-            
+
             const pendingMatch = this.pendingMatches.get(matchId);
             if (!pendingMatch) {
-              await interaction.reply({ content: "Match data expired.", ephemeral: true });
+              await interaction.reply({
+                content: "Match data expired.",
+                ephemeral: true,
+              });
               return;
             }
-            
+
             pendingMatch.tags.set(rank, selectedIgn);
-            await interaction.reply({ content: `Tagged rank ${rank} as **${selectedIgn}**`, ephemeral: true });
-            
+            await interaction.reply({
+              content: `Tagged rank ${rank} as **${selectedIgn}**`,
+              ephemeral: true,
+            });
+
             // Check if all 5 players are tagged
             if (pendingMatch.tags.size >= 5) {
               await this.applyTaggedPoints(matchId);
@@ -268,103 +316,145 @@ export class DiscordService {
         if (name === "setign") {
           const ign = interaction.options.getString("ign", true);
           const rec = this.points.setIGN(interaction.user.id, ign);
-          await interaction.reply({ content: `IGN set to **${ign}**`, ephemeral: true });
+          await interaction.reply({
+            content: `IGN set to **${ign}**`,
+            ephemeral: true,
+          });
         } else if (name === "addpoints") {
           if (!this.hasManagerPermission(interaction)) {
-            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can add points.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "❌ You don't have permission to use this command. Only managers can add points.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const ign = interaction.options.getString("ign", true);
           const pts = interaction.options.getInteger("points", true);
           const kills = interaction.options.getInteger("kills", false) || 0;
-          const obj_time = interaction.options.getInteger("obj_time", false) || 0;
+          const obj_time =
+            interaction.options.getInteger("obj_time", false) || 0;
           const mvp = interaction.options.getInteger("mvp", false) || 0;
-          
+
           const meta: any = { source: "manual", by: interaction.user.id };
           if (kills > 0 || obj_time > 0 || mvp > 0) {
-            meta.raw = [{
-              player_name: ign,
-              kills,
-              deaths: 0,
-              assists: 0,
-              obj_time,
-              mvp: mvp > 0 ? true : false
-            }];
+            meta.raw = [
+              {
+                player_name: ign,
+                kills,
+                deaths: 0,
+                assists: 0,
+                obj_time,
+                mvp: mvp > 0 ? true : false,
+              },
+            ];
           }
-          
+
           const result = this.points.addPointsByIGN(ign, pts, meta);
-          await interaction.reply({ content: `Added ${pts} points to **${ign}**. New total: ${result.record.points}`, ephemeral: true });
+          await interaction.reply({
+            content: `Added ${pts} points to **${ign}**. New total: ${result.record.points}`,
+            ephemeral: true,
+          });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "editpoints") {
           if (!this.hasManagerPermission(interaction)) {
-            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can edit points.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "❌ You don't have permission to use this command. Only managers can edit points.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const ign = interaction.options.getString("ign", true);
           const pts = interaction.options.getInteger("points", true);
           const kills = interaction.options.getInteger("kills", false);
           const obj_time = interaction.options.getInteger("obj_time", false);
           const mvp = interaction.options.getInteger("mvp", false);
-          
+
           const meta: any = { source: "manual", by: interaction.user.id };
           if (kills !== null || obj_time !== null || mvp !== null) {
-            meta.raw = [{
-              player_name: ign,
-              kills: kills || 0,
-              deaths: 0,
-              assists: 0,
-              obj_time: obj_time || 0,
-              mvp: mvp && mvp > 0 ? true : false
-            }];
+            meta.raw = [
+              {
+                player_name: ign,
+                kills: kills || 0,
+                deaths: 0,
+                assists: 0,
+                obj_time: obj_time || 0,
+                mvp: mvp && mvp > 0 ? true : false,
+              },
+            ];
           }
-          
+
           const rec = this.points.setPointsByIGN(ign, pts, meta);
-          await interaction.reply({ content: `Set points for **${ign}** to ${pts}.`, ephemeral: true });
+          await interaction.reply({
+            content: `Set points for **${ign}** to ${pts}.`,
+            ephemeral: true,
+          });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "removepoints") {
           if (!this.hasManagerPermission(interaction)) {
-            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can remove players.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "❌ You don't have permission to use this command. Only managers can remove players.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const ign = interaction.options.getString("ign", true);
           this.points.removePlayerByIGN(ign);
-          await interaction.reply({ content: `Removed ${ign} from leaderboard.`, ephemeral: true });
+          await interaction.reply({
+            content: `Removed ${ign} from leaderboard.`,
+            ephemeral: true,
+          });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "recmanual") {
           if (!this.hasManagerPermission(interaction)) {
-            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can record matches manually.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "❌ You don't have permission to use this command. Only managers can record matches manually.",
+              ephemeral: true,
+            });
             return;
           }
-          
-          const matchResult = interaction.options.getString("match_result", true);
-          
+
+          const matchResult = interaction.options.getString(
+            "match_result",
+            true,
+          );
+
           // Build player array from tag and stats fields (all 6 players with full stats)
           const players = [];
           for (let i = 1; i <= 6; i++) {
             const tag = interaction.options.getString(`p${i}_tag`, false);
-            const statsStr = interaction.options.getString(`p${i}_stats`, false);
-            
+            const statsStr = interaction.options.getString(
+              `p${i}_stats`,
+              false,
+            );
+
             if (!tag || !statsStr) continue; // Skip if player data not provided
-            
+
             // Parse stats string: kills,deaths,assists,obj_time_sec (e.g., "10,5,3,45")
-            const parts = statsStr.split(',').map(s => s.trim());
+            const parts = statsStr.split(",").map((s) => s.trim());
             if (parts.length !== 4) {
-              await interaction.reply({ content: `Invalid stats format for player ${i}. Expected: kills,deaths,assists,obj_time_sec (e.g., 10,5,3,45)`, ephemeral: true });
+              await interaction.reply({
+                content: `Invalid stats format for player ${i}. Expected: kills,deaths,assists,obj_time_sec (e.g., 10,5,3,45)`,
+                ephemeral: true,
+              });
               return;
             }
-            
+
             const kills = parseInt(parts[0]) || 0;
             const deaths = parseInt(parts[1]) || 0;
             const assists = parseInt(parts[2]) || 0;
             const obj_time = parseInt(parts[3]) || 0;
-            const negative = (kills < deaths) ? 1 : 0;
-            
+            const negative = kills < deaths ? 1 : 0;
+
             players.push({
               player_name: tag,
               kills,
@@ -372,106 +462,167 @@ export class DiscordService {
               assists,
               negative,
               obj_time,
-              rating: 0
+              rating: 0,
             });
           }
-          
+
           if (players.length === 0) {
-            await interaction.reply({ content: "No player data provided!", ephemeral: true });
+            await interaction.reply({
+              content: "No player data provided!",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           try {
-            const pointsDecisions = await this.groq.decidePointsForPlayers(players);
+            const pointsDecisions =
+              await this.groq.decidePointsForPlayers(players);
             const applied = [];
             const gameIds = [];
             for (const pd of pointsDecisions) {
-              const result = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id, raw: players });
-              applied.push({ ign: pd.player_name, pts: pd.points, total: result.record.points, gameId: result.gameId });
+              const result = this.points.addPointsByIGN(
+                pd.player_name,
+                Number(pd.points) || 0,
+                {
+                  source: "manual_record",
+                  by: interaction.user.id,
+                  raw: players,
+                },
+              );
+              applied.push({
+                ign: pd.player_name,
+                pts: pd.points,
+                total: result.record.points,
+                gameId: result.gameId,
+              });
               gameIds.push(result.gameId);
             }
-            
+
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded")
               .setDescription(`Match result: **${matchResult}**`)
               .addFields(
-                { 
-                  name: "Points Applied", 
-                  value: applied.map(a => `${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts} pts → **${a.total}** total`).join("\n"), 
-                  inline: false 
+                {
+                  name: "Points Applied",
+                  value: applied
+                    .map(
+                      (a) =>
+                        `${a.ign}: ${a.pts > 0 ? "+" : ""}${a.pts} pts → **${a.total}** total`,
+                    )
+                    .join("\n"),
+                  inline: false,
                 },
-                { 
-                  name: "Game IDs (for /editgame)", 
-                  value: applied.map(a => `${a.ign}: \`${a.gameId}\``).join("\n"), 
-                  inline: false 
-                }
+                {
+                  name: "Game IDs (for /editgame)",
+                  value: applied
+                    .map((a) => `${a.ign}: \`${a.gameId}\``)
+                    .join("\n"),
+                  inline: false,
+                },
               )
-              .setColor(0x00FF00)
+              .setColor(0x00ff00)
               .setTimestamp();
-            
+
             await interaction.reply({ embeds: [embed] });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } catch (err: any) {
-            await interaction.reply({ content: `Error processing scoreboard: ${err.message}`, ephemeral: true });
+            await interaction.reply({
+              content: `Error processing scoreboard: ${err.message}`,
+              ephemeral: true,
+            });
           }
         } else if (name === "profile") {
           await interaction.deferReply();
           const playerIgn = interaction.options.getString("player", false);
           let playerRec = null;
-          
+
           if (playerIgn) {
             playerRec = this.points.findByIGN(playerIgn);
           } else {
             playerRec = this.points.findByDiscordId(interaction.user.id);
           }
-          
+
           if (!playerRec) {
-            await interaction.editReply({ content: playerIgn ? `Player "${playerIgn}" not found!` : "You haven't set your IGN yet! Use /setign first." });
+            await interaction.editReply({
+              content: playerIgn
+                ? `Player "${playerIgn}" not found!`
+                : "You haven't set your IGN yet! Use /setign first.",
+            });
             return;
           }
-          
-          const buffer = await this.renderer.renderProfileCard(playerRec, this.client);
+
+          const buffer = await this.renderer.renderProfileCard(
+            playerRec,
+            this.client,
+          );
           const attach = new AttachmentBuilder(buffer, { name: "profile.png" });
-          const embed = new EmbedBuilder().setTitle("📊 Player Profile").setColor(0x8943F9).setImage("attachment://profile.png");
+          const embed = new EmbedBuilder()
+            .setTitle("📊 Player Profile")
+            .setColor(0x8943f9)
+            .setImage("attachment://profile.png");
           await interaction.editReply({ embeds: [embed], files: [attach] });
         } else if (name === "leaderboard") {
           await interaction.deferReply();
-          const sortBy = interaction.options.getString("sort_by", false) || "points";
+          const sortBy =
+            interaction.options.getString("sort_by", false) || "points";
           this.cachePlayers = this.points.getLeaderboard();
-          const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, 1, this.client, sortBy);
-          const attach = new AttachmentBuilder(buffer, { name: "leaderboard.png" });
-          const embed = new EmbedBuilder().setTitle(`🏆 Leaderboard (${sortBy})`).setColor(0x8943F9).setImage("attachment://leaderboard.png");
+          const buffer = await this.renderer.renderLeaderboardImage(
+            this.cachePlayers,
+            1,
+            this.client,
+            sortBy,
+          );
+          const attach = new AttachmentBuilder(buffer, {
+            name: "leaderboard.png",
+          });
+          const embed = new EmbedBuilder()
+            .setTitle(`🏆 Leaderboard (${sortBy})`)
+            .setColor(0x8943f9)
+            .setImage("attachment://leaderboard.png");
           await interaction.editReply({ embeds: [embed], files: [attach] });
         } else if (name === "recordimage") {
           if (!this.hasManagerPermission(interaction)) {
-            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can record matches from images.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "❌ You don't have permission to use this command. Only managers can record matches from images.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           await interaction.deferReply();
-          
-          const imageAttachment = interaction.options.getAttachment("image", true);
+
+          const imageAttachment = interaction.options.getAttachment(
+            "image",
+            true,
+          );
           const p1 = interaction.options.getUser("player1", true);
           const p2 = interaction.options.getUser("player2", true);
           const p3 = interaction.options.getUser("player3", true);
           const p4 = interaction.options.getUser("player4", true);
           const p5 = interaction.options.getUser("player5", true);
-          
+
           try {
             // Use free Tesseract OCR + Groq AI text analysis
-            const ocrText = await this.ocr.extractTextFromImageUrl(imageAttachment.url);
+            const ocrText = await this.ocr.extractTextFromImageUrl(
+              imageAttachment.url,
+            );
             if (!ocrText || ocrText.trim().length < 10) {
-              await interaction.editReply({ content: "Could not extract text from image." });
+              await interaction.editReply({
+                content: "Could not extract text from image.",
+              });
               return;
             }
-            
+
             const players = await this.groq.extractScoreboard(ocrText);
             if (!players || players.length < 5) {
-              await interaction.editReply({ content: "Could not extract valid scoreboard data from image." });
+              await interaction.editReply({
+                content: "Could not extract valid scoreboard data from image.",
+              });
               return;
             }
-            
+
             // Tag players manually
             const tags = [p1.id, p2.id, p3.id, p4.id, p5.id];
             for (let i = 0; i < 5 && i < players.length; i++) {
@@ -487,81 +638,125 @@ export class DiscordService {
                 players[i].player_name = playerRec.ign;
               }
             }
-            
+
             // Calculate points
-            const pointsDecisions = await this.groq.decidePointsForPlayers(players.slice(0, 5));
+            const pointsDecisions = await this.groq.decidePointsForPlayers(
+              players.slice(0, 5),
+            );
             if (!pointsDecisions) {
-              await interaction.editReply({ content: "Could not calculate points." });
+              await interaction.editReply({
+                content: "Could not calculate points.",
+              });
               return;
             }
-            
+
             // Apply points
             const applied = [];
             for (const pd of pointsDecisions) {
-              const result = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { 
-                source: "manual_image", 
-                by: interaction.user.id,
-                raw: players 
+              const result = this.points.addPointsByIGN(
+                pd.player_name,
+                Number(pd.points) || 0,
+                {
+                  source: "manual_image",
+                  by: interaction.user.id,
+                  raw: players,
+                },
+              );
+              applied.push({
+                ign: pd.player_name,
+                pts: pd.points,
+                total: result.record.points,
+                gameId: result.gameId,
               });
-              applied.push({ ign: pd.player_name, pts: pd.points, total: result.record.points, gameId: result.gameId });
             }
-            
+
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded from Image")
               .addFields(
-                { 
-                  name: "Points Applied", 
-                  value: applied.map(a => `${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts} pts → **${a.total}** total`).join("\n"), 
-                  inline: false 
+                {
+                  name: "Points Applied",
+                  value: applied
+                    .map(
+                      (a) =>
+                        `${a.ign}: ${a.pts > 0 ? "+" : ""}${a.pts} pts → **${a.total}** total`,
+                    )
+                    .join("\n"),
+                  inline: false,
                 },
-                { 
-                  name: "Game IDs (for /editgame)", 
-                  value: applied.map(a => `${a.ign}: \`${a.gameId}\``).join("\n"), 
-                  inline: false 
-                }
+                {
+                  name: "Game IDs (for /editgame)",
+                  value: applied
+                    .map((a) => `${a.ign}: \`${a.gameId}\``)
+                    .join("\n"),
+                  inline: false,
+                },
               )
-              .setColor(0x00FF00)
+              .setColor(0x00ff00)
               .setTimestamp();
-            
+
             await interaction.editReply({ embeds: [embed] });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } catch (err: any) {
-            await interaction.editReply({ content: `Error processing image: ${err.message}` });
+            await interaction.editReply({
+              content: `Error processing image: ${err.message}`,
+            });
           }
         } else if (name === "blacklist") {
           const ign = interaction.options.getString("ign", true);
           const action = interaction.options.getString("action", true);
-          
+
           if (action === "add") {
-            await interaction.reply({ content: `Blacklisted **${ign}**. (Feature coming soon)`, ephemeral: true });
+            await interaction.reply({
+              content: `Blacklisted **${ign}**. (Feature coming soon)`,
+              ephemeral: true,
+            });
           } else if (action === "remove") {
-            await interaction.reply({ content: `Removed **${ign}** from blacklist. (Feature coming soon)`, ephemeral: true });
+            await interaction.reply({
+              content: `Removed **${ign}** from blacklist. (Feature coming soon)`,
+              ephemeral: true,
+            });
           } else if (action === "hide") {
-            await interaction.reply({ content: `Hidden **${ign}** from leaderboard. (Feature coming soon)`, ephemeral: true });
+            await interaction.reply({
+              content: `Hidden **${ign}** from leaderboard. (Feature coming soon)`,
+              ephemeral: true,
+            });
           }
         } else if (name === "resetleaderboard") {
           const category = interaction.options.getString("category", true);
-          
+
           if (category === "all") {
             // Reset all data
             const data = this.points.getLeaderboard();
             for (const player of data) {
-              this.points.setPointsByIGN(player.ign, 0, { source: "reset_all", by: interaction.user.id });
+              this.points.setPointsByIGN(player.ign, 0, {
+                source: "reset_all",
+                by: interaction.user.id,
+              });
             }
-            await interaction.reply({ content: "Reset all leaderboard data!", ephemeral: true });
+            await interaction.reply({
+              content: "Reset all leaderboard data!",
+              ephemeral: true,
+            });
           } else {
-            await interaction.reply({ content: `Reset ${category} leaderboard. (Feature coming soon)`, ephemeral: true });
+            await interaction.reply({
+              content: `Reset ${category} leaderboard. (Feature coming soon)`,
+              ephemeral: true,
+            });
           }
-          
+
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "editgame") {
           if (!this.hasManagerPermission(interaction)) {
-            await interaction.reply({ content: "❌ You don't have permission to use this command. Only managers can edit game records.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "❌ You don't have permission to use this command. Only managers can edit game records.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const gameId = interaction.options.getString("game_id", true);
           const ign = interaction.options.getString("ign", true);
           const kills = interaction.options.getInteger("kills", false);
@@ -569,31 +764,45 @@ export class DiscordService {
           const assists = interaction.options.getInteger("assists", false);
           const obj_time = interaction.options.getInteger("obj_time", false);
           const mvp = interaction.options.getInteger("mvp", false);
-          
+
           const updates: any = {};
           if (kills !== null) updates.kills = kills;
           if (deaths !== null) updates.deaths = deaths;
           if (assists !== null) updates.assists = assists;
           if (obj_time !== null) updates.obj_time = obj_time;
           if (mvp !== null) updates.mvp = mvp > 0 ? true : false;
-          
+
           const success = this.points.editGameRecord(gameId, ign, updates);
           if (success) {
-            await interaction.reply({ content: `Updated game record **${gameId}** for **${ign}**.`, ephemeral: true });
+            await interaction.reply({
+              content: `Updated game record **${gameId}** for **${ign}**.`,
+              ephemeral: true,
+            });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } else {
-            await interaction.reply({ content: `Game record **${gameId}** not found for player **${ign}**.`, ephemeral: true });
+            await interaction.reply({
+              content: `Game record **${gameId}** not found for player **${ign}**.`,
+              ephemeral: true,
+            });
           }
         } else if (name === "autorecord") {
           const action = interaction.options.getString("action", true);
-          
+
           if (action === "enable") {
             this.autoRecordEnabled = true;
-            await interaction.reply({ content: "✅ Automatic match recording is now **enabled**. Images posted in the results channel will be automatically processed.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "✅ Automatic match recording is now **enabled**. Images posted in the results channel will be automatically processed.",
+              ephemeral: true,
+            });
           } else if (action === "disable") {
             this.autoRecordEnabled = false;
-            await interaction.reply({ content: "⏸️ Automatic match recording is now **disabled**. Images will not be processed automatically. Use `/recordimage` to manually record matches.", ephemeral: true });
+            await interaction.reply({
+              content:
+                "⏸️ Automatic match recording is now **disabled**. Images will not be processed automatically. Use `/recordimage` to manually record matches.",
+              ephemeral: true,
+            });
           }
         } else if (name === "mergeduplicates") {
           await interaction.deferReply({ ephemeral: true });
@@ -601,82 +810,119 @@ export class DiscordService {
           const totalRecords = this.points.mergeDuplicates();
           const afterCount = this.points.getLeaderboard().length;
           const merged = beforeCount - afterCount;
-          
+
           if (merged > 0) {
-            await interaction.editReply({ content: `✅ Merged duplicate records! Reduced from ${beforeCount} to ${afterCount} players (${merged} duplicates merged).` });
+            await interaction.editReply({
+              content: `✅ Merged duplicate records! Reduced from ${beforeCount} to ${afterCount} players (${merged} duplicates merged).`,
+            });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } else {
-            await interaction.editReply({ content: "✅ No duplicate records found. All player records are unique!" });
+            await interaction.editReply({
+              content:
+                "✅ No duplicate records found. All player records are unique!",
+            });
           }
         } else if (name === "clearleaderboard") {
           if (!interaction.memberPermissions?.has("Administrator")) {
-            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           await interaction.deferReply({ ephemeral: true });
           const data = this.points.getLeaderboard();
           for (const player of data) {
             this.points.removePlayerByIGN(player.ign);
           }
-          await interaction.editReply({ content: `✅ Cleared all ${data.length} players from the leaderboard!` });
+          await interaction.editReply({
+            content: `✅ Cleared all ${data.length} players from the leaderboard!`,
+          });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "setlogchannel") {
           if (!interaction.memberPermissions?.has("Administrator")) {
-            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const channel = interaction.options.getChannel("channel", true);
           this.config.setLogChannelId(channel.id);
           this.logChannelId = channel.id;
-          await interaction.reply({ content: `✅ Log channel set to <#${channel.id}>`, ephemeral: true });
+          await interaction.reply({
+            content: `✅ Log channel set to <#${channel.id}>`,
+            ephemeral: true,
+          });
         } else if (name === "setleaderboard") {
           if (!interaction.memberPermissions?.has("Administrator")) {
-            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const channel = interaction.options.getChannel("channel", true);
           this.config.setResultsChannelId(channel.id);
           this.channelId = channel.id;
-          
+
           // Clear existing leaderboard message ID and post new one in the new channel
           this.leaderboardMessageId = undefined;
-          await interaction.reply({ content: `✅ Leaderboard channel set to <#${channel.id}>. Posting leaderboard...`, ephemeral: true });
-          
+          await interaction.reply({
+            content: `✅ Leaderboard channel set to <#${channel.id}>. Posting leaderboard...`,
+            ephemeral: true,
+          });
+
           // Post leaderboard in new channel
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "setmanagerrole") {
           if (!interaction.memberPermissions?.has("Administrator")) {
-            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const role = interaction.options.getRole("role", true);
           this.config.setManagerRoleId(role.id);
-          await interaction.reply({ content: `✅ Manager role set to <@&${role.id}>. Members with this role can now use manager commands.`, ephemeral: true });
+          await interaction.reply({
+            content: `✅ Manager role set to <@&${role.id}>. Members with this role can now use manager commands.`,
+            ephemeral: true,
+          });
         } else if (name === "setresultschannels") {
           if (!interaction.memberPermissions?.has("Administrator")) {
-            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
             return;
           }
-          
+
           const channelIds: string[] = [];
           for (let i = 1; i <= 5; i++) {
-            const channel = interaction.options.getChannel(`channel${i}`, i === 1);
+            const channel = interaction.options.getChannel(
+              `channel${i}`,
+              i === 1,
+            );
             if (channel) {
               channelIds.push(channel.id);
             }
           }
-          
+
           this.config.setResultsChannelIds(channelIds);
-          
-          const channelMentions = channelIds.map(id => `<#${id}>`).join(', ');
-          await interaction.reply({ content: `✅ Results channels set to: ${channelMentions}\nThe bot will now monitor these channels for match screenshots.`, ephemeral: true });
+
+          const channelMentions = channelIds.map((id) => `<#${id}>`).join(", ");
+          await interaction.reply({
+            content: `✅ Results channels set to: ${channelMentions}\nThe bot will now monitor these channels for match screenshots.`,
+            ephemeral: true,
+          });
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -689,7 +935,9 @@ export class DiscordService {
 
   async registerSlashCommands() {
     try {
-      const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_TOKEN || "");
+      const rest = new REST({ version: "10" }).setToken(
+        process.env.DISCORD_TOKEN || "",
+      );
       const commands = [
         {
           name: "leaderboard",
@@ -706,25 +954,52 @@ export class DiscordService {
                 { name: "Total Kills", value: "kills" },
                 { name: "Objective Time", value: "objective_time" },
                 { name: "Assists", value: "assists" },
-                { name: "MVP Count", value: "mvp" }
-              ]
-            }
-          ]
+                { name: "MVP Count", value: "mvp" },
+              ],
+            },
+          ],
         },
         {
           name: "setign",
           description: "Link your Discord account to an IGN",
-          options: [{ name: "ign", description: "Your in-game name", type: 3, required: true }],
+          options: [
+            {
+              name: "ign",
+              description: "Your in-game name",
+              type: 3,
+              required: true,
+            },
+          ],
         },
         {
           name: "addpoints",
           description: "Add points to an IGN",
           options: [
             { name: "ign", description: "Player IGN", type: 3, required: true },
-            { name: "points", description: "Points to add", type: 4, required: true },
-            { name: "kills", description: "Kills to add", type: 4, required: false },
-            { name: "obj_time", description: "Objective time in seconds to add", type: 4, required: false },
-            { name: "mvp", description: "MVP count to add (0 or 1)", type: 4, required: false },
+            {
+              name: "points",
+              description: "Points to add",
+              type: 4,
+              required: true,
+            },
+            {
+              name: "kills",
+              description: "Kills to add",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "obj_time",
+              description: "Objective time in seconds to add",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "mvp",
+              description: "MVP count to add (0 or 1)",
+              type: 4,
+              required: false,
+            },
           ],
         },
         {
@@ -732,57 +1007,183 @@ export class DiscordService {
           description: "Set points for an IGN",
           options: [
             { name: "ign", description: "Player IGN", type: 3, required: true },
-            { name: "points", description: "Points to set", type: 4, required: true },
-            { name: "kills", description: "Kills to set", type: 4, required: false },
-            { name: "obj_time", description: "Objective time in seconds to set", type: 4, required: false },
-            { name: "mvp", description: "MVP count to set (0 or 1)", type: 4, required: false },
+            {
+              name: "points",
+              description: "Points to set",
+              type: 4,
+              required: true,
+            },
+            {
+              name: "kills",
+              description: "Kills to set",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "obj_time",
+              description: "Objective time in seconds to set",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "mvp",
+              description: "MVP count to set (0 or 1)",
+              type: 4,
+              required: false,
+            },
           ],
         },
         {
           name: "removepoints",
           description: "Remove a player from the leaderboard",
-          options: [{ name: "ign", description: "Player IGN", type: 3, required: true }],
+          options: [
+            { name: "ign", description: "Player IGN", type: 3, required: true },
+          ],
         },
         {
           name: "profile",
           description: "Show your player profile card",
-          options: [{ name: "player", description: "Player IGN (optional, defaults to you)", type: 3, required: false }],
+          options: [
+            {
+              name: "player",
+              description: "Player IGN (optional, defaults to you)",
+              type: 3,
+              required: false,
+            },
+          ],
         },
         {
           name: "recmanual",
           description: "Manually record match scoreboard with player stats",
           options: [
-            { name: "match_result", description: "Match result (e.g., Win 3:1)", type: 3, required: true },
+            {
+              name: "match_result",
+              description: "Match result (e.g., Win 3:1)",
+              type: 3,
+              required: true,
+            },
             // Player 1
-            { name: "p1_tag", description: "Player 1 IGN", type: 3, required: true },
-            { name: "p1_stats", description: "Format: kills,deaths,assists,obj_time_sec (e.g., 10,5,3,45)", type: 3, required: true },
+            {
+              name: "p1_tag",
+              description: "Player 1 IGN",
+              type: 3,
+              required: true,
+            },
+            {
+              name: "p1_stats",
+              description:
+                "Format: kills,deaths,assists,obj_time_sec (e.g., 10,5,3,45)",
+              type: 3,
+              required: true,
+            },
             // Player 2
-            { name: "p2_tag", description: "Player 2 IGN", type: 3, required: true },
-            { name: "p2_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
+            {
+              name: "p2_tag",
+              description: "Player 2 IGN",
+              type: 3,
+              required: true,
+            },
+            {
+              name: "p2_stats",
+              description: "Format: kills,deaths,assists,obj_time_sec",
+              type: 3,
+              required: true,
+            },
             // Player 3
-            { name: "p3_tag", description: "Player 3 IGN", type: 3, required: true },
-            { name: "p3_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
+            {
+              name: "p3_tag",
+              description: "Player 3 IGN",
+              type: 3,
+              required: true,
+            },
+            {
+              name: "p3_stats",
+              description: "Format: kills,deaths,assists,obj_time_sec",
+              type: 3,
+              required: true,
+            },
             // Player 4
-            { name: "p4_tag", description: "Player 4 IGN", type: 3, required: true },
-            { name: "p4_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
+            {
+              name: "p4_tag",
+              description: "Player 4 IGN",
+              type: 3,
+              required: true,
+            },
+            {
+              name: "p4_stats",
+              description: "Format: kills,deaths,assists,obj_time_sec",
+              type: 3,
+              required: true,
+            },
             // Player 5
-            { name: "p5_tag", description: "Player 5 IGN", type: 3, required: true },
-            { name: "p5_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
+            {
+              name: "p5_tag",
+              description: "Player 5 IGN",
+              type: 3,
+              required: true,
+            },
+            {
+              name: "p5_stats",
+              description: "Format: kills,deaths,assists,obj_time_sec",
+              type: 3,
+              required: true,
+            },
             // Player 6 (optional)
-            { name: "p6_tag", description: "Player 6 IGN (optional)", type: 3, required: false },
-            { name: "p6_stats", description: "Format: kills,deaths,assists,obj_time_sec (optional)", type: 3, required: false },
+            {
+              name: "p6_tag",
+              description: "Player 6 IGN (optional)",
+              type: 3,
+              required: false,
+            },
+            {
+              name: "p6_stats",
+              description:
+                "Format: kills,deaths,assists,obj_time_sec (optional)",
+              type: 3,
+              required: false,
+            },
           ],
         },
         {
           name: "recordimage",
           description: "Record match from image with player tagging",
           options: [
-            { name: "image", description: "Screenshot of scoreboard", type: 11, required: true },
-            { name: "player1", description: "Tag 1st place player", type: 6, required: true },
-            { name: "player2", description: "Tag 2nd place player", type: 6, required: true },
-            { name: "player3", description: "Tag 3rd place player", type: 6, required: true },
-            { name: "player4", description: "Tag 4th place player", type: 6, required: true },
-            { name: "player5", description: "Tag 5th place player", type: 6, required: true },
+            {
+              name: "image",
+              description: "Screenshot of scoreboard",
+              type: 11,
+              required: true,
+            },
+            {
+              name: "player1",
+              description: "Tag 1st place player",
+              type: 6,
+              required: true,
+            },
+            {
+              name: "player2",
+              description: "Tag 2nd place player",
+              type: 6,
+              required: true,
+            },
+            {
+              name: "player3",
+              description: "Tag 3rd place player",
+              type: 6,
+              required: true,
+            },
+            {
+              name: "player4",
+              description: "Tag 4th place player",
+              type: 6,
+              required: true,
+            },
+            {
+              name: "player5",
+              description: "Tag 5th place player",
+              type: 6,
+              required: true,
+            },
           ],
         },
         {
@@ -798,9 +1199,9 @@ export class DiscordService {
               choices: [
                 { name: "Add to blacklist", value: "add" },
                 { name: "Remove from blacklist", value: "remove" },
-                { name: "Hide from leaderboard", value: "hide" }
-              ]
-            }
+                { name: "Hide from leaderboard", value: "hide" },
+              ],
+            },
           ],
         },
         {
@@ -818,22 +1219,52 @@ export class DiscordService {
                 { name: "Kills", value: "kills" },
                 { name: "K/D", value: "kd" },
                 { name: "Objective Time", value: "objective_time" },
-                { name: "MVP Count", value: "mvp" }
-              ]
-            }
+                { name: "MVP Count", value: "mvp" },
+              ],
+            },
           ],
         },
         {
           name: "editgame",
           description: "Edit a specific game record by ID",
           options: [
-            { name: "game_id", description: "Game record ID", type: 3, required: true },
+            {
+              name: "game_id",
+              description: "Game record ID",
+              type: 3,
+              required: true,
+            },
             { name: "ign", description: "Player IGN", type: 3, required: true },
-            { name: "kills", description: "New kills value", type: 4, required: false },
-            { name: "deaths", description: "New deaths value", type: 4, required: false },
-            { name: "assists", description: "New assists value", type: 4, required: false },
-            { name: "obj_time", description: "New objective time in seconds", type: 4, required: false },
-            { name: "mvp", description: "MVP status (0 or 1)", type: 4, required: false },
+            {
+              name: "kills",
+              description: "New kills value",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "deaths",
+              description: "New deaths value",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "assists",
+              description: "New assists value",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "obj_time",
+              description: "New objective time in seconds",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "mvp",
+              description: "MVP status (0 or 1)",
+              type: 4,
+              required: false,
+            },
           ],
         },
         {
@@ -847,14 +1278,15 @@ export class DiscordService {
               required: true,
               choices: [
                 { name: "Enable automatic recording", value: "enable" },
-                { name: "Disable automatic recording", value: "disable" }
-              ]
-            }
+                { name: "Disable automatic recording", value: "disable" },
+              ],
+            },
           ],
         },
         {
           name: "mergeduplicates",
-          description: "Merge duplicate player records (combines points and history)",
+          description:
+            "Merge duplicate player records (combines points and history)",
         },
         {
           name: "clearleaderboard",
@@ -866,39 +1298,85 @@ export class DiscordService {
           description: "Set the log channel for match records (Admin only)",
           default_member_permissions: "0",
           options: [
-            { name: "channel", description: "The log channel", type: 7, required: true }
+            {
+              name: "channel",
+              description: "The log channel",
+              type: 7,
+              required: true,
+            },
           ],
         },
         {
           name: "setleaderboard",
-          description: "Set the leaderboard channel for automatic match detection (Admin only)",
+          description:
+            "Set the leaderboard channel for automatic match detection (Admin only)",
           default_member_permissions: "0",
           options: [
-            { name: "channel", description: "The leaderboard channel", type: 7, required: true }
+            {
+              name: "channel",
+              description: "The leaderboard channel",
+              type: 7,
+              required: true,
+            },
           ],
         },
         {
           name: "setmanagerrole",
-          description: "Set the manager role for command permissions (Admin only)",
+          description:
+            "Set the manager role for command permissions (Admin only)",
           default_member_permissions: "0",
           options: [
-            { name: "role", description: "The manager role", type: 8, required: true }
+            {
+              name: "role",
+              description: "The manager role",
+              type: 8,
+              required: true,
+            },
           ],
         },
         {
           name: "setresultschannels",
-          description: "Set multiple results channels for automatic match detection (Admin only)",
+          description:
+            "Set multiple results channels for automatic match detection (Admin only)",
           default_member_permissions: "0",
           options: [
-            { name: "channel1", description: "First results channel", type: 7, required: true },
-            { name: "channel2", description: "Second results channel (optional)", type: 7, required: false },
-            { name: "channel3", description: "Third results channel (optional)", type: 7, required: false },
-            { name: "channel4", description: "Fourth results channel (optional)", type: 7, required: false },
-            { name: "channel5", description: "Fifth results channel (optional)", type: 7, required: false },
+            {
+              name: "channel1",
+              description: "First results channel",
+              type: 7,
+              required: true,
+            },
+            {
+              name: "channel2",
+              description: "Second results channel (optional)",
+              type: 7,
+              required: false,
+            },
+            {
+              name: "channel3",
+              description: "Third results channel (optional)",
+              type: 7,
+              required: false,
+            },
+            {
+              name: "channel4",
+              description: "Fourth results channel (optional)",
+              type: 7,
+              required: false,
+            },
+            {
+              name: "channel5",
+              description: "Fifth results channel (optional)",
+              type: 7,
+              required: false,
+            },
           ],
         },
       ];
-      await rest.put(Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""), { body: commands });
+      await rest.put(
+        Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""),
+        { body: commands },
+      );
       this.logger.log("Slash commands registered");
     } catch (err) {
       this.logger.error("Failed register commands", err);
@@ -911,62 +1389,108 @@ export class DiscordService {
       if (!this.logChannelId) return;
       const ch = await this.client.channels.fetch(this.logChannelId);
       if (!ch || !("send" in ch)) return;
-      
+
       const embed = new EmbedBuilder()
         .setTitle("❌ Invalid Scoreboard")
         .setDescription(`Source message: ${msg.url}`)
         .addFields(
           { name: "Reason", value: reason, inline: false },
-          { name: "Image URL", value: imageUrl, inline: false }
+          { name: "Image URL", value: imageUrl, inline: false },
         )
-        .setColor(0xFF0000)
+        .setColor(0xff0000)
         .setTimestamp();
-      
+
       await (ch as any).send({ embeds: [embed] });
     } catch (err) {
       this.logger.error("logInvalid send fail", err);
     }
   }
 
-  async logMatchWithTagging(msg: Message, imageUrl: string, players: any[], applied: any[]) {
-    this.logs.log("Match recorded (pending tagging)", { imageUrl, players, applied });
+  async logMatchWithTagging(
+    msg: Message,
+    imageUrl: string,
+    players: any[],
+    applied: any[],
+  ) {
+    this.logs.log("Match recorded (pending tagging)", {
+      imageUrl,
+      players,
+      applied,
+    });
     try {
       if (!this.logChannelId) return;
       const ch = await this.client.channels.fetch(this.logChannelId);
       if (!ch || !("send" in ch)) return;
-      
+
       // Generate unique match ID
       const matchId = Date.now().toString();
-      
+
       // Store pending match data
       this.pendingMatches.set(matchId, {
         players,
         applied,
         messageUrl: msg.url,
         imageUrl,
-        tags: new Map()
+        tags: new Map(),
       });
-      
+
       const embed = new EmbedBuilder()
         .setTitle("✅ Match Recorded")
-        .setDescription(`Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**`)
-        .addFields(
-          { name: "Players", value: players.map((p, i) => `**${i+1}.** ${p.player_name} — K:${p.kills} D:${p.deaths} A:${p.assists}`).join("\n"), inline: false },
-          { name: "Pending Points", value: applied.map((a, i) => `**${i+1}.** ${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts} pts`).join("\n"), inline: false },
+        .setDescription(
+          `Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**`,
         )
-        .setColor(0xFFA500)
+        .addFields(
+          {
+            name: "Players",
+            value: players
+              .map(
+                (p, i) =>
+                  `**${i + 1}.** ${p.player_name} — K:${p.kills} D:${p.deaths} A:${p.assists}`,
+              )
+              .join("\n"),
+            inline: false,
+          },
+          {
+            name: "Pending Points",
+            value: applied
+              .map(
+                (a, i) =>
+                  `**${i + 1}.** ${a.ign}: ${a.pts > 0 ? "+" : ""}${a.pts} pts`,
+              )
+              .join("\n"),
+            inline: false,
+          },
+        )
+        .setColor(0xffa500)
         .setTimestamp();
-      
+
       // Create 5 gray buttons with number emojis
-      const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = await import("discord.js");
-      const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`tag_1_${matchId}`).setLabel("1️⃣ 1st").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`tag_2_${matchId}`).setLabel("2️⃣ 2nd").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`tag_3_${matchId}`).setLabel("3️⃣ 3rd").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`tag_4_${matchId}`).setLabel("4️⃣ 4th").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`tag_5_${matchId}`).setLabel("5️⃣ 5th").setStyle(ButtonStyle.Secondary)
+      const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = await import(
+        "discord.js"
       );
-      
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`tag_1_${matchId}`)
+          .setLabel("1️⃣ 1st")
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(`tag_2_${matchId}`)
+          .setLabel("2️⃣ 2nd")
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(`tag_3_${matchId}`)
+          .setLabel("3️⃣ 3rd")
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(`tag_4_${matchId}`)
+          .setLabel("4️⃣ 4th")
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(`tag_5_${matchId}`)
+          .setLabel("5️⃣ 5th")
+          .setStyle(ButtonStyle.Secondary),
+      );
+
       await (ch as any).send({ embeds: [embed], components: [row] });
     } catch (err) {
       this.logger.error("logMatchWithTagging send fail", err);
@@ -976,62 +1500,79 @@ export class DiscordService {
   async applyTaggedPoints(matchId: string) {
     const pendingMatch = this.pendingMatches.get(matchId);
     if (!pendingMatch) return;
-    
+
     try {
       // Apply points to tagged players
       const finalApplied = [];
       for (let rank = 1; rank <= 5; rank++) {
         const taggedIgn = pendingMatch.tags.get(rank);
         if (!taggedIgn) continue;
-        
+
         const pointsData = pendingMatch.applied[rank - 1];
         if (!pointsData) continue;
-        
-        const result = this.points.addPointsByIGN(taggedIgn, pointsData.pts, { 
-          source: "auto_tagged", 
+
+        const result = this.points.addPointsByIGN(taggedIgn, pointsData.pts, {
+          source: "auto_tagged",
           raw: pendingMatch.players,
           originalIgn: pointsData.ign,
-          rank
+          rank,
         });
-        finalApplied.push({ ign: taggedIgn, pts: pointsData.pts, total: result.record.points, rank, gameId: result.gameId });
+        finalApplied.push({
+          ign: taggedIgn,
+          pts: pointsData.pts,
+          total: result.record.points,
+          rank,
+          gameId: result.gameId,
+        });
       }
-      
+
       // Log completion
       if (this.logChannelId) {
         const ch = await this.client.channels.fetch(this.logChannelId);
-        if (ch && ("send" in ch)) {
+        if (ch && "send" in ch) {
           const embed = new EmbedBuilder()
             .setTitle("🎉 Points Applied!")
             .setDescription(`All players tagged for match.`)
             .addFields(
               {
                 name: "Points Applied",
-                value: finalApplied.map(a => `**Rank ${a.rank}:** ${a.ign} — ${a.pts > 0 ? '+' : ''}${a.pts} pts (Total: ${a.total})`).join("\n")
+                value: finalApplied
+                  .map(
+                    (a) =>
+                      `**Rank ${a.rank}:** ${a.ign} — ${a.pts > 0 ? "+" : ""}${a.pts} pts (Total: ${a.total})`,
+                  )
+                  .join("\n"),
               },
               {
                 name: "Game IDs (for /editgame)",
-                value: finalApplied.map(a => `${a.ign}: \`${a.gameId}\``).join("\n")
-              }
+                value: finalApplied
+                  .map((a) => `${a.ign}: \`${a.gameId}\``)
+                  .join("\n"),
+              },
             )
-            .setColor(0x00FF00)
+            .setColor(0x00ff00)
             .setTimestamp();
           await (ch as any).send({ embeds: [embed] });
         }
       }
-      
+
       // Remove from pending
       this.pendingMatches.delete(matchId);
-      
+
       // Update leaderboard
       this.cachePlayers = this.points.getLeaderboard();
       await this.postOrUpdateLeaderboard();
-      
     } catch (err) {
       this.logger.error("applyTaggedPoints error", err);
     }
   }
 
-  async logMatch(msg: Message, imageUrl: string, players: any[], applied: any[]) {
+  async logMatch(
+    msg: Message,
+    imageUrl: string,
+    players: any[],
+    applied: any[],
+  ) {
     this.logs.log("Match recorded", { imageUrl, players, applied });
     try {
       if (!this.logChannelId) return;
@@ -1041,8 +1582,23 @@ export class DiscordService {
         .setTitle("Match recorded")
         .setDescription(`Source message: ${msg.url}`)
         .addFields(
-          { name: "Players", value: players.map(p => `${p.player_name} — K:${p.kills} D:${p.deaths} A:${p.assists}`).join("\n"), inline: false },
-          { name: "Points applied", value: applied.map(a => `${a.ign}: ${a.pts} -> total ${a.total}`).join("\n"), inline: false },
+          {
+            name: "Players",
+            value: players
+              .map(
+                (p) =>
+                  `${p.player_name} — K:${p.kills} D:${p.deaths} A:${p.assists}`,
+              )
+              .join("\n"),
+            inline: false,
+          },
+          {
+            name: "Points applied",
+            value: applied
+              .map((a) => `${a.ign}: ${a.pts} -> total ${a.total}`)
+              .join("\n"),
+            inline: false,
+          },
         )
         .setTimestamp();
       await (ch as any).send({ embeds: [embed] });
@@ -1057,11 +1613,15 @@ export class DiscordService {
       if (!ch || !("send" in ch)) return;
       // try to fetch the last bot message
       const msgs = await (ch as any).messages.fetch({ limit: 20 });
-      const botMsg = msgs.find((m: Message) => m.author?.id === this.client.user?.id);
+      const botMsg = msgs.find(
+        (m: Message) => m.author?.id === this.client.user?.id,
+      );
       if (botMsg) {
         this.leaderboardMessageId = botMsg.id;
       } else {
-        const placeholder = await (ch as any).send("Initializing leaderboard...");
+        const placeholder = await (ch as any).send(
+          "Initializing leaderboard...",
+        );
         this.leaderboardMessageId = placeholder.id;
       }
       // load cached players to memory
@@ -1079,29 +1639,44 @@ export class DiscordService {
       if (!ch || !("send" in ch)) return;
       const totalPages = Math.max(1, Math.ceil(this.cachePlayers.length / 5));
       this.currentPage = Math.min(this.currentPage, totalPages);
-      const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, this.currentPage, this.client, this.currentSortBy);
-      const attachment = new AttachmentBuilder(buffer, { name: "leaderboard.png" });
-      
+      const buffer = await this.renderer.renderLeaderboardImage(
+        this.cachePlayers,
+        this.currentPage,
+        this.client,
+        this.currentSortBy,
+      );
+      const attachment = new AttachmentBuilder(buffer, {
+        name: "leaderboard.png",
+      });
+
       // Format sort display name
       const sortDisplayNames: { [key: string]: string } = {
-        "points": "Points",
-        "kd": "K/D",
-        "kills": "Kills",
-        "objective_time": "Obj Time",
-        "mvp": "MVP"
+        points: "Points",
+        kd: "K/D",
+        kills: "Kills",
+        objective_time: "Obj Time",
+        mvp: "MVP",
       };
       const sortDisplay = sortDisplayNames[this.currentSortBy] || "Points";
-      
+
       const embed = new EmbedBuilder()
         .setTitle(`🏆 Leaderboard (${sortDisplay})`)
-        .setColor(0x8943F9)
+        .setColor(0x8943f9)
         .setImage("attachment://leaderboard.png")
         .setFooter({ text: `Page ${this.currentPage} / ${totalPages}` });
 
       // Pagination buttons
       const paginationRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("prev_page").setLabel("◀").setStyle(ButtonStyle.Secondary).setDisabled(this.currentPage <= 1),
-        new ButtonBuilder().setCustomId("next_page").setLabel("▶").setStyle(ButtonStyle.Secondary).setDisabled(this.currentPage >= totalPages)
+        new ButtonBuilder()
+          .setCustomId("prev_page")
+          .setLabel("◀")
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(this.currentPage <= 1),
+        new ButtonBuilder()
+          .setCustomId("next_page")
+          .setLabel("▶")
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(this.currentPage >= totalPages),
       );
 
       // Sorting dropdown menu
@@ -1115,49 +1690,59 @@ export class DiscordService {
             description: "Sort by total points",
             value: "points",
             emoji: "🏆",
-            default: this.currentSortBy === "points"
+            default: this.currentSortBy === "points",
           },
           {
             label: "K/D Ratio",
             description: "Sort by Kill/Death ratio",
             value: "kd",
             emoji: "⚔️",
-            default: this.currentSortBy === "kd"
+            default: this.currentSortBy === "kd",
           },
           {
             label: "Kills",
             description: "Sort by total kills",
             value: "kills",
             emoji: "💀",
-            default: this.currentSortBy === "kills"
+            default: this.currentSortBy === "kills",
           },
           {
             label: "Obj Time",
             description: "Sort by objective time",
             value: "objective_time",
             emoji: "⏱️",
-            default: this.currentSortBy === "objective_time"
+            default: this.currentSortBy === "objective_time",
           },
           {
             label: "MVP",
             description: "Sort by MVP count",
             value: "mvp",
             emoji: "⭐",
-            default: this.currentSortBy === "mvp"
-          }
+            default: this.currentSortBy === "mvp",
+          },
         ]);
-      
-      const sortRow = new ActionRowBuilder<typeof sortMenu>().addComponents(sortMenu);
+
+      const sortRow = new ActionRowBuilder<typeof sortMenu>().addComponents(
+        sortMenu,
+      );
 
       if (this.leaderboardMessageId) {
         const msg = await (ch as any).messages.fetch(this.leaderboardMessageId);
         if (msg) {
-          await msg.edit({ embeds: [embed], files: [attachment], components: [paginationRow, sortRow] });
+          await msg.edit({
+            embeds: [embed],
+            files: [attachment],
+            components: [paginationRow, sortRow],
+          });
           await this.updateBotStatus();
           return;
         }
       }
-      const sent = await (ch as any).send({ embeds: [embed], files: [attachment], components: [paginationRow, sortRow] });
+      const sent = await (ch as any).send({
+        embeds: [embed],
+        files: [attachment],
+        components: [paginationRow, sortRow],
+      });
       this.leaderboardMessageId = sent.id;
       await this.updateBotStatus();
     } catch (err) {
@@ -1165,15 +1750,18 @@ export class DiscordService {
     }
   }
 
-  async getCachedUsername(userId: string, fallbackName: string): Promise<string> {
+  async getCachedUsername(
+    userId: string,
+    fallbackName: string,
+  ): Promise<string> {
     const now = Date.now();
     const cached = this.usernameCache.get(userId);
-    
+
     // Return cached name if still valid
-    if (cached && (now - cached.timestamp) < this.CACHE_DURATION) {
+    if (cached && now - cached.timestamp < this.CACHE_DURATION) {
       return cached.name;
     }
-    
+
     // Fetch and cache new name
     try {
       const user = await this.client.users.fetch(userId);
@@ -1192,50 +1780,61 @@ export class DiscordService {
       const top3 = this.cachePlayers.slice(0, 3);
       if (top3.length === 0) {
         this.client.user?.setPresence({
-          activities: [{
-            name: 'No players yet',
-            type: 1,
-            url: 'https://twitch.tv/discord'
-          }],
-          status: 'online'
+          activities: [
+            {
+              name: "No players yet",
+              type: 1,
+              url: "https://twitch.tv/discord",
+            },
+          ],
+          status: "online",
         });
         return;
       }
 
       // Format top 3 players for status with cached Discord nicknames
-      const playerNames = await Promise.all(top3.map(async (p) => {
-        let displayName = p.ign || 'Unknown';
-        let userId = p.discordId;
-        
-        // Extract user ID from mention if needed
-        if (!userId && p.ign && p.ign.match(/^<@!?(\d+)>$/)) {
-          const match = p.ign.match(/^<@!?(\d+)>$/);
-          if (match) userId = match[1];
-        }
-        
-        // Use cached username to avoid rate limiting
-        if (userId && (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/))) {
-          displayName = await this.getCachedUsername(userId, displayName);
-        }
-        
-        return displayName;
-      }));
+      const playerNames = await Promise.all(
+        top3.map(async (p) => {
+          let displayName = p.ign || "Unknown";
+          let userId = p.discordId;
 
-      const statusText = playerNames.map((name, i) => {
-        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
-        const pts = top3[i].points || 0;
-        return `${medal} ${name}: ${pts}`;
-      }).join(' | ');
+          // Extract user ID from mention if needed
+          if (!userId && p.ign && p.ign.match(/^<@!?(\d+)>$/)) {
+            const match = p.ign.match(/^<@!?(\d+)>$/);
+            if (match) userId = match[1];
+          }
+
+          // Use cached username to avoid rate limiting
+          if (
+            userId &&
+            (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/))
+          ) {
+            displayName = await this.getCachedUsername(userId, displayName);
+          }
+
+          return displayName;
+        }),
+      );
+
+      const statusText = playerNames
+        .map((name, i) => {
+          const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉";
+          const pts = top3[i].points || 0;
+          return `${medal} ${name}: ${pts}`;
+        })
+        .join(" | ");
 
       this.client.user?.setPresence({
-        activities: [{
-          name: statusText,
-          type: 1,
-          url: 'https://twitch.tv/discord'
-        }],
-        status: 'online'
+        activities: [
+          {
+            name: statusText,
+            type: 1,
+            url: "https://twitch.tv/discord",
+          },
+        ],
+        status: "online",
       });
-      
+
       this.logger.log(`Bot status updated: ${statusText}`);
     } catch (err) {
       this.logger.error("updateBotStatus error", err);
