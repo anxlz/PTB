@@ -14,7 +14,7 @@ import {
   Message,
 } from "discord.js";
 import dotenv from "dotenv";
-import { GoogleVisionService } from "./google-vision.service";
+import { TesseractService } from "./tesseract.service";
 import { GeminiService } from "./gemini.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
@@ -27,7 +27,7 @@ dotenv.config();
 export class DiscordService {
   private logger = new Logger(DiscordService.name);
   client: Client;
-  teamUpVision: GoogleVisionService;
+  ocr: TesseractService;
   gemini: GeminiService;
   points: PointsService;
   renderer: RenderService;
@@ -46,7 +46,7 @@ export class DiscordService {
       partials: [Partials.Channel],
     });
 
-    this.teamUpVision = new GoogleVisionService();
+    this.ocr = new TesseractService();
     this.gemini = new GeminiService();
     this.points = new PointsService();
     this.renderer = new RenderService();
@@ -80,7 +80,7 @@ export class DiscordService {
         if (!image) return;
         const url = image.url;
         // OCR
-        const ocrText = await this.teamUpVision.extractTextFromImageUrl(url);
+        const ocrText = await this.ocr.extractTextFromImageUrl(url);
         if (!ocrText || ocrText.trim().length < 10) {
           await this.logInvalid(msg, url, "No OCR text found");
           return;

@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { DiscordService } from "./services/discord.service";
-import { GoogleVisionService } from "./services/google-vision.service";
+import { TesseractService } from "./services/tesseract.service";
 import { GeminiService } from "./services/gemini.service";
 import { PointsService } from "./services/points.service";
 import { RenderService } from "./services/render.service";
@@ -10,7 +10,7 @@ import { LeaderboardUpdater } from "./tasks/leaderboard-updater.task";
 @Module({
   providers: [
     DiscordService,
-    GoogleVisionService,
+    TesseractService,
     GeminiService,
     PointsService,
     RenderService,
