@@ -134,6 +134,7 @@ export class DiscordService {
         }
 
         if (!interaction.isCommand()) return;
+        if (!interaction.isChatInputCommand()) return;
         // handle slash commands
         const name = interaction.commandName;
         if (name === "setign") {
@@ -176,7 +177,7 @@ export class DiscordService {
             await interaction.reply({ content: `Recorded manual scoreboard and applied points: ${JSON.stringify(applied)}`, ephemeral: false });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
-          } catch (err) {
+          } catch (err: any) {
             await interaction.reply({ content: `Invalid JSON data: ${err.message}`, ephemeral: true });
           }
         } else if (name === "leaderboard") {

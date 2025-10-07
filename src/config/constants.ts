@@ -8,3 +8,7 @@ export const BOT_CONFIG = {
   EMBED_COLOR: '#8943F9',
   FOOTER_TEXT: 'Powered by Shawarma Bot',
 };
+
+export const IMAGE_WIDTH = 800;
+export const IMAGE_HEIGHT = 600;
+export const FONT_FAMILY = 'Poppins';
