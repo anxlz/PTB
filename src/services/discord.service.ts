@@ -38,6 +38,7 @@ export class DiscordService {
   currentPage = 1;
   currentSortBy: string = "points";
   cachePlayers = [];
+  autoRecordEnabled: boolean = true; // Toggle for automatic match recording
   usernameCache: Map<string, { name: string, timestamp: number }> = new Map();
   CACHE_DURATION = 300000; // 5 minutes in milliseconds
   pendingMatches: Map<string, { players: any[], applied: any[], messageUrl: string, imageUrl: string, tags: Map<number, string> }> = new Map();
@@ -76,6 +77,10 @@ export class DiscordService {
       try {
         if (!msg.guild) return;
         if (msg.channelId !== this.channelId) return;
+        
+        // Check if automatic recording is enabled
+        if (!this.autoRecordEnabled) return;
+        
         if (!msg.attachments || msg.attachments.size === 0) return;
         // find first attachment that is an image
         const image = msg.attachments.find((a) => a.contentType?.startsWith("image") || a.url?.match(/\.(png|jpg|jpeg)$/i));
@@ -463,6 +468,16 @@ export class DiscordService {
           } else {
             await interaction.reply({ content: `Game record **${gameId}** not found for player **${ign}**.`, ephemeral: true });
           }
+        } else if (name === "autorecord") {
+          const action = interaction.options.getString("action", true);
+          
+          if (action === "enable") {
+            this.autoRecordEnabled = true;
+            await interaction.reply({ content: "✅ Automatic match recording is now **enabled**. Images posted in the results channel will be automatically processed.", ephemeral: true });
+          } else if (action === "disable") {
+            this.autoRecordEnabled = false;
+            await interaction.reply({ content: "⏸️ Automatic match recording is now **disabled**. Images will not be processed automatically. Use `/recordimage` to manually record matches.", ephemeral: true });
+          }
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -620,6 +635,22 @@ export class DiscordService {
             { name: "assists", description: "New assists value", type: 4, required: false },
             { name: "obj_time", description: "New objective time in seconds", type: 4, required: false },
             { name: "mvp", description: "MVP status (0 or 1)", type: 4, required: false },
+          ],
+        },
+        {
+          name: "autorecord",
+          description: "Enable or disable automatic match recording",
+          options: [
+            {
+              name: "action",
+              description: "Enable or disable automatic recording",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "Enable automatic recording", value: "enable" },
+                { name: "Disable automatic recording", value: "disable" }
+              ]
+            }
           ],
         },
       ];
