@@ -1,8 +1,10 @@
 import { createCanvas, loadImage, registerFont } from "canvas";
 import path from "path";
 import fs from "fs";
+import fetch from "node-fetch";
 import { PlayerRecord } from "../utils/types";
 import { IMAGE_WIDTH, IMAGE_HEIGHT, FONT_FAMILY } from "../config/constants";
+import { Client } from "discord.js";
 
 const FONT_PATH = path.join(__dirname, "..", "..", "assets", "fonts", "Poppins-Regular.ttf");
 if (fs.existsSync(FONT_PATH)) {
@@ -13,7 +15,7 @@ export class RenderService {
   width = IMAGE_WIDTH;
   height = IMAGE_HEIGHT;
 
-  async renderLeaderboardImage(players: PlayerRecord[], page = 1): Promise<Buffer> {
+  async renderLeaderboardImage(players: PlayerRecord[], page = 1, discordClient?: Client): Promise<Buffer> {
     const canvas = createCanvas(this.width, this.height);
     const ctx = canvas.getContext("2d");
 
@@ -33,7 +35,6 @@ export class RenderService {
     for (let i = 0; i < entries.length; i++) {
       const rank = start + i + 1;
       const p = entries[i];
-      // draw avatar placeholder circle
       const ax = 80;
       const ay = y;
       const radius = 36;
@@ -44,13 +45,38 @@ export class RenderService {
       else if (rank === 2) frame = "#C0C0C0";
       else if (rank === 3) frame = "#CD7F32";
 
-      // circle background
-      ctx.beginPath();
-      ctx.arc(ax, ay, radius + 3, 0, Math.PI * 2);
-      ctx.fillStyle = "#111213";
-      ctx.fill();
+      // Try to load avatar if discordId exists
+      let avatarImage = null;
+      if (p.discordId && discordClient) {
+        try {
+          const user = await discordClient.users.fetch(p.discordId);
+          const avatarURL = user.displayAvatarURL({ extension: 'png', size: 128 });
+          avatarImage = await loadImage(avatarURL);
+        } catch (err) {
+          // Avatar fetch failed, will use placeholder
+        }
+      }
 
-      // stroke
+      // Draw avatar or placeholder
+      if (avatarImage) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(avatarImage, ax - radius, ay - radius, radius * 2, radius * 2);
+        ctx.restore();
+      } else {
+        // Draw placeholder background circle
+        ctx.beginPath();
+        ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#111213";
+        ctx.fill();
+      }
+
+      // Draw frame
+      ctx.beginPath();
+      ctx.arc(ax, ay, radius, 0, Math.PI * 2);
       ctx.lineWidth = 4;
       ctx.strokeStyle = frame;
       ctx.stroke();

@@ -183,7 +183,7 @@ export class DiscordService {
         } else if (name === "leaderboard") {
           await interaction.deferReply();
           this.cachePlayers = this.points.getLeaderboard();
-          const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, 1);
+          const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, 1, this.client);
           const attach = new AttachmentBuilder(buffer, { name: "leaderboard.png" });
           const embed = new EmbedBuilder().setTitle("🏆 Leaderboard").setColor(0x8943F9).setImage("attachment://leaderboard.png");
           await interaction.editReply({ embeds: [embed], files: [attach] });
@@ -233,8 +233,8 @@ export class DiscordService {
         },
         {
           name: "recordscoreboard",
-          description: "Manually record scoreboard (JSON array)",
-          options: [{ name: "data", description: "JSON array scoreboard", type: 3, required: true }],
+          description: "Manually record scoreboard with player stats",
+          options: [{ name: "data", description: "JSON: player_name, kills, deaths, assists, negative (0/1), obj_time, rating", type: 3, required: true }],
         },
       ];
       await rest.put(Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""), { body: commands });
@@ -304,7 +304,7 @@ export class DiscordService {
       if (!ch || !("send" in ch)) return;
       const totalPages = Math.max(1, Math.ceil(this.cachePlayers.length / 10));
       this.currentPage = Math.min(this.currentPage, totalPages);
-      const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, this.currentPage);
+      const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, this.currentPage, this.client);
       const attachment = new AttachmentBuilder(buffer, { name: "leaderboard.png" });
       const embed = new EmbedBuilder().setTitle("🏆 Leaderboard").setColor(0x8943F9).setImage("attachment://leaderboard.png").setFooter({ text: `Page ${this.currentPage} / ${totalPages}` });
 

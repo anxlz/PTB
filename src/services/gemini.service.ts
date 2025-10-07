@@ -65,7 +65,17 @@ Example:
   }
 
   async decidePointsForPlayers(playersJson: any[]): Promise<Array<{ player_name: string; points: number }> | null> {
-    const prompt = `You are given an array of 5 players with their match stats. Decide a points reward for each player between -15 (worst) and +15 (best). Return an exact JSON array of objects: [{"player_name":"", "points": <int>} ...] with same order.
+    const prompt = `You are analyzing an in-game scoreboard. Given player stats, decide a points reward for each player between -15 (worst) and +15 (best).
+
+Consider:
+- kills (integer)
+- deaths (integer) 
+- assists (integer)
+- negative/positive (0 if positive K/D, 1 if negative K/D - kills less than deaths)
+- obj_time (objective time in mm:ss, optional)
+- rating (float, optional)
+
+Return an exact JSON array of objects: [{"player_name":"", "points": <int>} ...] with same order.
 
 Players:
 ${JSON.stringify(playersJson, null, 2)}`;
