@@ -113,13 +113,32 @@ export class RenderService {
       ctx.strokeStyle = frame;
       ctx.stroke();
 
-      // name & points
+      // name & stat
       ctx.font = `20px "${FONT_FAMILY}"`;
       ctx.fillStyle = "#FFFFFF";
       ctx.fillText(`${rank}. ${displayName}`, 140, y + 6);
       ctx.font = `16px "${FONT_FAMILY}"`;
       ctx.fillStyle = "#BBBBBB";
-      ctx.fillText(`${p.points} pts`, 140, y + 34);
+      
+      // Display different stats based on sortBy
+      let statText = `${p.points} pts`;
+      if (sortBy === "kd") {
+        const kd = this.calculateKD(p);
+        statText = `${kd.toFixed(2)} K/D`;
+      } else if (sortBy === "kills") {
+        const kills = this.getTotalKills(p);
+        statText = `${kills} kills`;
+      } else if (sortBy === "objective_time") {
+        const objTime = this.getTotalObjTime(p);
+        const minutes = Math.floor(objTime / 60);
+        const seconds = objTime % 60;
+        statText = `${minutes}:${seconds.toString().padStart(2, '0')} obj time`;
+      } else if (sortBy === "mvp") {
+        const mvpCount = this.getMVPCount(p);
+        statText = `${mvpCount} MVP`;
+      }
+      
+      ctx.fillText(statText, 140, y + 34);
 
       y += 80;
     }
