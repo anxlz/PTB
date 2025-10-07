@@ -22,7 +22,19 @@ export class GeminiService {
         contents: userPrompt,
       });
 
-      return response.text || null;
+      // Handle response - try .text first, then navigate through candidates
+      if (response.text) {
+        return response.text;
+      }
+      
+      if (response.candidates && response.candidates.length > 0) {
+        const candidate = response.candidates[0];
+        if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
+          return candidate.content.parts[0].text || null;
+        }
+      }
+      
+      return null;
     } catch (err) {
       this.logger.error("Gemini request failed", err);
       return null;
