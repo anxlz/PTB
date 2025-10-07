@@ -1,1004 +1,621 @@
 [
   {
-    "discordId": "163780855674699776",
-    "ign": "AnxiL",
+    "ign": "<@163780855674699776>",
     "points": 0,
     "history": [
       {
-        "pts": 10,
-        "meta": {
-          "source": "manual",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T03:42:27.166Z"
-      },
-      {
-        "pts": 3,
-        "meta": {
-          "source": "manual",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T05:49:35.090Z"
-      },
-      {
-        "pts": 1000,
-        "meta": {
-          "source": "manual",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T15:17:22.408Z"
-      },
-      {
-        "gameId": "game_1759859791833_nw290qo9d",
-        "action": "set",
+        "gameId": "game_1759870470693_kmjmjr1z5",
         "pts": 0,
         "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
+          "source": "manual_record",
+          "by": "1350130325329805353",
+          "raw": [
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 22,
+              "deaths": 22,
+              "assists": 13,
+              "negative": 0,
+              "obj_time": 200,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 12,
+              "deaths": 2,
+              "assists": 30,
+              "negative": 0,
+              "obj_time": 300,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 16,
+              "deaths": 16,
+              "assists": 25,
+              "negative": 0,
+              "obj_time": 100,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 26,
+              "deaths": 25,
+              "assists": 2,
+              "negative": 0,
+              "obj_time": 56,
+              "rating": 0
+            },
+            {
+              "player_name": "<@393859873965867008>",
+              "kills": 17,
+              "deaths": 11,
+              "assists": 1,
+              "negative": 0,
+              "obj_time": 20,
+              "rating": 0
+            }
+          ]
         },
-        "time": "2025-10-07T17:56:31.833Z"
-      },
-      {
-        "gameId": "game_1759860531934_6clewj465",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.934Z"
-      },
-      {
-        "gameId": "game_1759865968824_wh1d04r9k",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.824Z"
+        "time": "2025-10-07T20:54:30.693Z"
       }
     ]
   },
   {
     "ign": "<@1350130325329805353>",
-    "points": 0,
+    "points": 15,
     "history": [
       {
-        "pts": 9,
-        "meta": {
-          "source": "manual",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T04:35:20.723Z"
-      },
-      {
-        "gameId": "game_1759859268415_y3jn0bqq6",
-        "pts": 5,
-        "meta": {
-          "source": "manual_record",
-          "by": "163780855674699776",
-          "raw": [
-            {
-              "player_name": "<@163780855674699776>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@776326094080442400>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@1350130325329805353>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@560133731248242698>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@815452752590274630>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            }
-          ]
-        },
-        "time": "2025-10-07T17:47:48.415Z"
-      },
-      {
-        "gameId": "game_1759859791844_hr5lvgut7",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.844Z"
-      },
-      {
-        "gameId": "game_1759860531935_9k0ilqmn1",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.935Z"
-      },
-      {
-        "gameId": "game_1759865900176_mjjwthshr",
-        "pts": 14,
-        "meta": {
-          "source": "manual_record",
-          "by": "163780855674699776",
-          "raw": [
-            {
-              "player_name": "<@163780855674699776>",
-              "kills": 40,
-              "deaths": 20,
-              "assists": 33,
-              "negative": 0,
-              "obj_time": 90,
-              "rating": 0
-            },
-            {
-              "player_name": "<@1350130325329805353>",
-              "kills": 37,
-              "deaths": 11,
-              "assists": 20,
-              "negative": 0,
-              "obj_time": 100,
-              "rating": 0
-            },
-            {
-              "player_name": "<@560133731248242698>",
-              "kills": 33,
-              "deaths": 9,
-              "assists": 11,
-              "negative": 0,
-              "obj_time": 80,
-              "rating": 0
-            },
-            {
-              "player_name": "<@393859873965867008>",
-              "kills": 27,
-              "deaths": 40,
-              "assists": 11,
-              "negative": 1,
-              "obj_time": 150,
-              "rating": 0
-            },
-            {
-              "player_name": "<@827562851488759839>",
-              "kills": 11,
-              "deaths": 60,
-              "assists": 5,
-              "negative": 1,
-              "obj_time": 9,
-              "rating": 0
-            }
-          ]
-        },
-        "time": "2025-10-07T19:38:20.176Z"
-      },
-      {
-        "gameId": "game_1759865968810_xn9ww21my",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.810Z"
-      }
-    ]
-  },
-  {
-    "ign": "<@684011693658865671>",
-    "points": 0,
-    "history": [
-      {
-        "pts": 7,
-        "meta": {
-          "source": "manual",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T04:39:31.437Z"
-      },
-      {
-        "gameId": "game_1759859791859_cr9aq6sa0",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.859Z"
-      },
-      {
-        "gameId": "game_1759860531942_25885vpc7",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.942Z"
-      },
-      {
-        "gameId": "game_1759865968827_oeew2yia0",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.827Z"
-      }
-    ]
-  },
-  {
-    "ign": "<@802504658652233778>",
-    "points": 0,
-    "history": [
-      {
-        "pts": 5,
-        "meta": {
-          "source": "manual",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T04:48:48.913Z"
-      },
-      {
-        "gameId": "game_1759859791860_neozclehz",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.860Z"
-      },
-      {
-        "gameId": "game_1759860531949_wguz3812k",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.949Z"
-      },
-      {
-        "gameId": "game_1759865968831_dmvfk26wp",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.831Z"
-      }
-    ]
-  },
-  {
-    "discordId": "1350130325329805353",
-    "ign": "Lxyth",
-    "points": 0,
-    "history": [
-      {
-        "gameId": "game_1759859791862_tcpuo3u48",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.862Z"
-      },
-      {
-        "gameId": "game_1759860531951_au0nmnnrp",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.951Z"
-      },
-      {
-        "gameId": "game_1759865968832_sxhv6o6mk",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.832Z"
-      }
-    ]
-  },
-  {
-    "discordId": "776326094080442400",
-    "ign": "xNoK",
-    "points": 0,
-    "history": [
-      {
-        "gameId": "game_1759859791863_g7ks1a956",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.863Z"
-      },
-      {
-        "gameId": "game_1759860531951_86559re03",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.951Z"
-      },
-      {
-        "gameId": "game_1759865968833_d1heg29be",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.833Z"
-      }
-    ]
-  },
-  {
-    "ign": "<@163780855674699776>",
-    "points": 0,
-    "history": [
-      {
-        "gameId": "game_1759859268405_z76boydb7",
+        "gameId": "game_1759870470693_4piu4qbko",
         "pts": 15,
         "meta": {
           "source": "manual_record",
-          "by": "163780855674699776",
+          "by": "1350130325329805353",
           "raw": [
             {
               "player_name": "<@163780855674699776>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "kills": 22,
+              "deaths": 22,
+              "assists": 13,
               "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@776326094080442400>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
+              "obj_time": 200,
               "rating": 0
             },
             {
               "player_name": "<@1350130325329805353>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "kills": 12,
+              "deaths": 2,
+              "assists": 30,
               "negative": 0,
-              "obj_time": 0,
+              "obj_time": 300,
               "rating": 0
             },
             {
-              "player_name": "<@560133731248242698>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@815452752590274630>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            }
-          ]
-        },
-        "time": "2025-10-07T17:47:48.405Z"
-      },
-      {
-        "gameId": "game_1759859791834_tz5jtrzqa",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.834Z"
-      },
-      {
-        "gameId": "game_1759860531952_e33a1lmap",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.952Z"
-      },
-      {
-        "gameId": "game_1759865900175_sgtt3x75l",
-        "pts": 12,
-        "meta": {
-          "source": "manual_record",
-          "by": "163780855674699776",
-          "raw": [
-            {
-              "player_name": "<@163780855674699776>",
-              "kills": 40,
-              "deaths": 20,
-              "assists": 33,
-              "negative": 0,
-              "obj_time": 90,
-              "rating": 0
-            },
-            {
-              "player_name": "<@1350130325329805353>",
-              "kills": 37,
-              "deaths": 11,
-              "assists": 20,
+              "player_name": "<@568474094157168640>",
+              "kills": 16,
+              "deaths": 16,
+              "assists": 25,
               "negative": 0,
               "obj_time": 100,
               "rating": 0
             },
             {
               "player_name": "<@560133731248242698>",
-              "kills": 33,
-              "deaths": 9,
-              "assists": 11,
+              "kills": 26,
+              "deaths": 25,
+              "assists": 2,
               "negative": 0,
-              "obj_time": 80,
+              "obj_time": 56,
               "rating": 0
             },
             {
               "player_name": "<@393859873965867008>",
-              "kills": 27,
-              "deaths": 40,
-              "assists": 11,
-              "negative": 1,
-              "obj_time": 150,
-              "rating": 0
-            },
-            {
-              "player_name": "<@827562851488759839>",
-              "kills": 11,
-              "deaths": 60,
-              "assists": 5,
-              "negative": 1,
-              "obj_time": 9,
+              "kills": 17,
+              "deaths": 11,
+              "assists": 1,
+              "negative": 0,
+              "obj_time": 20,
               "rating": 0
             }
           ]
         },
-        "time": "2025-10-07T19:38:20.175Z"
-      },
-      {
-        "gameId": "game_1759865968811_8cuo3ol1g",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.811Z"
+        "time": "2025-10-07T20:54:30.693Z"
       }
     ]
   },
   {
-    "ign": "<@776326094080442400>",
+    "ign": "<@568474094157168640>",
     "points": 0,
     "history": [
       {
-        "gameId": "game_1759859268406_bnyvfx29i",
-        "pts": 10,
+        "gameId": "game_1759870470694_spe3fr9x7",
+        "pts": 0,
         "meta": {
           "source": "manual_record",
-          "by": "163780855674699776",
+          "by": "1350130325329805353",
           "raw": [
             {
               "player_name": "<@163780855674699776>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "kills": 22,
+              "deaths": 22,
+              "assists": 13,
               "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@776326094080442400>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
+              "obj_time": 200,
               "rating": 0
             },
             {
               "player_name": "<@1350130325329805353>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "kills": 12,
+              "deaths": 2,
+              "assists": 30,
               "negative": 0,
-              "obj_time": 0,
+              "obj_time": 300,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 16,
+              "deaths": 16,
+              "assists": 25,
+              "negative": 0,
+              "obj_time": 100,
               "rating": 0
             },
             {
               "player_name": "<@560133731248242698>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "kills": 26,
+              "deaths": 25,
+              "assists": 2,
               "negative": 0,
-              "obj_time": 0,
+              "obj_time": 56,
               "rating": 0
             },
             {
-              "player_name": "<@815452752590274630>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "player_name": "<@393859873965867008>",
+              "kills": 17,
+              "deaths": 11,
+              "assists": 1,
               "negative": 0,
-              "obj_time": 0,
+              "obj_time": 20,
               "rating": 0
             }
           ]
         },
-        "time": "2025-10-07T17:47:48.406Z"
-      },
-      {
-        "gameId": "game_1759859791850_7023rfaue",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.850Z"
-      },
-      {
-        "gameId": "game_1759860531953_sx6eu22f0",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.953Z"
-      },
-      {
-        "gameId": "game_1759865968836_ztplp0fxw",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.836Z"
+        "time": "2025-10-07T20:54:30.694Z"
       }
     ]
   },
   {
     "ign": "<@560133731248242698>",
-    "points": 0,
+    "points": 5,
     "history": [
       {
-        "gameId": "game_1759859268423_wus35s4p0",
-        "pts": 0,
+        "gameId": "game_1759870470703_k1q3fz22s",
+        "pts": 5,
         "meta": {
           "source": "manual_record",
-          "by": "163780855674699776",
+          "by": "1350130325329805353",
           "raw": [
             {
               "player_name": "<@163780855674699776>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "kills": 22,
+              "deaths": 22,
+              "assists": 13,
               "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@776326094080442400>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
+              "obj_time": 200,
               "rating": 0
             },
             {
               "player_name": "<@1350130325329805353>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
+              "kills": 12,
+              "deaths": 2,
+              "assists": 30,
               "negative": 0,
-              "obj_time": 0,
+              "obj_time": 300,
               "rating": 0
             },
             {
-              "player_name": "<@560133731248242698>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@815452752590274630>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            }
-          ]
-        },
-        "time": "2025-10-07T17:47:48.423Z"
-      },
-      {
-        "gameId": "game_1759859791863_r8beflxwd",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.863Z"
-      },
-      {
-        "gameId": "game_1759860531953_hni4p6crm",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.953Z"
-      },
-      {
-        "gameId": "game_1759865900187_rjgw6wb5e",
-        "pts": 10,
-        "meta": {
-          "source": "manual_record",
-          "by": "163780855674699776",
-          "raw": [
-            {
-              "player_name": "<@163780855674699776>",
-              "kills": 40,
-              "deaths": 20,
-              "assists": 33,
-              "negative": 0,
-              "obj_time": 90,
-              "rating": 0
-            },
-            {
-              "player_name": "<@1350130325329805353>",
-              "kills": 37,
-              "deaths": 11,
-              "assists": 20,
+              "player_name": "<@568474094157168640>",
+              "kills": 16,
+              "deaths": 16,
+              "assists": 25,
               "negative": 0,
               "obj_time": 100,
               "rating": 0
             },
             {
               "player_name": "<@560133731248242698>",
-              "kills": 33,
-              "deaths": 9,
-              "assists": 11,
+              "kills": 26,
+              "deaths": 25,
+              "assists": 2,
               "negative": 0,
-              "obj_time": 80,
+              "obj_time": 56,
               "rating": 0
             },
             {
               "player_name": "<@393859873965867008>",
-              "kills": 27,
-              "deaths": 40,
-              "assists": 11,
-              "negative": 1,
-              "obj_time": 150,
-              "rating": 0
-            },
-            {
-              "player_name": "<@827562851488759839>",
-              "kills": 11,
-              "deaths": 60,
-              "assists": 5,
-              "negative": 1,
-              "obj_time": 9,
+              "kills": 17,
+              "deaths": 11,
+              "assists": 1,
+              "negative": 0,
+              "obj_time": 20,
               "rating": 0
             }
           ]
         },
-        "time": "2025-10-07T19:38:20.187Z"
-      },
-      {
-        "gameId": "game_1759865968821_6bw0wnxgd",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.821Z"
-      }
-    ]
-  },
-  {
-    "ign": "<@815452752590274630>",
-    "points": 0,
-    "history": [
-      {
-        "gameId": "game_1759859268424_r15f94uck",
-        "pts": -5,
-        "meta": {
-          "source": "manual_record",
-          "by": "163780855674699776",
-          "raw": [
-            {
-              "player_name": "<@163780855674699776>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@776326094080442400>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@1350130325329805353>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@560133731248242698>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            },
-            {
-              "player_name": "<@815452752590274630>",
-              "kills": 10,
-              "deaths": 0,
-              "assists": 0,
-              "negative": 0,
-              "obj_time": 0,
-              "rating": 0
-            }
-          ]
-        },
-        "time": "2025-10-07T17:47:48.424Z"
-      },
-      {
-        "gameId": "game_1759859791864_qrg3wpaww",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T17:56:31.864Z"
-      },
-      {
-        "gameId": "game_1759860531954_84rj90mmc",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T18:08:51.954Z"
-      },
-      {
-        "gameId": "game_1759865968837_leztmpmru",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.837Z"
+        "time": "2025-10-07T20:54:30.703Z"
       }
     ]
   },
   {
     "ign": "<@393859873965867008>",
-    "points": 0,
+    "points": -5,
     "history": [
       {
-        "gameId": "game_1759865900190_5fxrgmo7n",
-        "pts": -3,
+        "gameId": "game_1759870470711_71biz1ig0",
+        "pts": -5,
         "meta": {
           "source": "manual_record",
-          "by": "163780855674699776",
+          "by": "1350130325329805353",
           "raw": [
             {
               "player_name": "<@163780855674699776>",
-              "kills": 40,
-              "deaths": 20,
-              "assists": 33,
+              "kills": 22,
+              "deaths": 22,
+              "assists": 13,
               "negative": 0,
-              "obj_time": 90,
+              "obj_time": 200,
               "rating": 0
             },
             {
               "player_name": "<@1350130325329805353>",
-              "kills": 37,
-              "deaths": 11,
-              "assists": 20,
+              "kills": 12,
+              "deaths": 2,
+              "assists": 30,
+              "negative": 0,
+              "obj_time": 300,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 16,
+              "deaths": 16,
+              "assists": 25,
               "negative": 0,
               "obj_time": 100,
               "rating": 0
             },
             {
               "player_name": "<@560133731248242698>",
-              "kills": 33,
-              "deaths": 9,
-              "assists": 11,
+              "kills": 26,
+              "deaths": 25,
+              "assists": 2,
               "negative": 0,
-              "obj_time": 80,
+              "obj_time": 56,
               "rating": 0
             },
             {
               "player_name": "<@393859873965867008>",
-              "kills": 27,
-              "deaths": 40,
-              "assists": 11,
-              "negative": 1,
-              "obj_time": 150,
-              "rating": 0
-            },
-            {
-              "player_name": "<@827562851488759839>",
-              "kills": 11,
-              "deaths": 60,
-              "assists": 5,
-              "negative": 1,
-              "obj_time": 9,
+              "kills": 17,
+              "deaths": 11,
+              "assists": 1,
+              "negative": 0,
+              "obj_time": 20,
               "rating": 0
             }
           ]
         },
-        "time": "2025-10-07T19:38:20.190Z"
-      },
-      {
-        "gameId": "game_1759865968838_t1ooftko5",
-        "action": "set",
-        "pts": 0,
-        "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
-        },
-        "time": "2025-10-07T19:39:28.838Z"
+        "time": "2025-10-07T20:54:30.711Z"
       }
     ]
   },
   {
-    "ign": "<@827562851488759839>",
-    "points": 0,
+    "ign": "Lxyth",
+    "points": 12,
     "history": [
       {
-        "gameId": "game_1759865900191_e9fzeyq9d",
-        "pts": -13,
+        "gameId": "game_1759870651500_txg7j63i6",
+        "pts": 12,
         "meta": {
-          "source": "manual_record",
-          "by": "163780855674699776",
+          "source": "manual_image",
+          "by": "1350130325329805353",
           "raw": [
             {
-              "player_name": "<@163780855674699776>",
-              "kills": 40,
-              "deaths": 20,
-              "assists": 33,
+              "player_name": "Lxyth",
+              "kills": 9,
               "negative": 0,
-              "obj_time": 90,
-              "rating": 0
+              "deaths": 7,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
             },
             {
-              "player_name": "<@1350130325329805353>",
-              "kills": 37,
-              "deaths": 11,
-              "assists": 20,
+              "player_name": "AnxiL",
+              "kills": 8,
               "negative": 0,
-              "obj_time": 100,
-              "rating": 0
+              "deaths": 5,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "00:31"
             },
             {
-              "player_name": "<@560133731248242698>",
-              "kills": 33,
-              "deaths": 9,
-              "assists": 11,
+              "player_name": "A",
+              "kills": 6,
               "negative": 0,
-              "obj_time": 80,
-              "rating": 0
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
             },
             {
-              "player_name": "<@393859873965867008>",
-              "kills": 27,
-              "deaths": 40,
-              "assists": 11,
-              "negative": 1,
-              "obj_time": 150,
-              "rating": 0
+              "player_name": "Abu Zahra",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 4,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
             },
             {
-              "player_name": "<@827562851488759839>",
-              "kills": 11,
-              "deaths": 60,
-              "assists": 5,
-              "negative": 1,
-              "obj_time": 9,
-              "rating": 0
+              "player_name": "Obsession",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "02:07"
             }
           ]
         },
-        "time": "2025-10-07T19:38:20.191Z"
-      },
+        "time": "2025-10-07T20:57:31.500Z"
+      }
+    ]
+  },
+  {
+    "ign": "AnxiL",
+    "points": 8,
+    "history": [
       {
-        "gameId": "game_1759865968840_brbll3tjq",
-        "action": "set",
-        "pts": 0,
+        "gameId": "game_1759870651500_lzhp42xy4",
+        "pts": 8,
         "meta": {
-          "source": "reset_all",
-          "by": "163780855674699776"
+          "source": "manual_image",
+          "by": "1350130325329805353",
+          "raw": [
+            {
+              "player_name": "Lxyth",
+              "kills": 9,
+              "negative": 0,
+              "deaths": 7,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "AnxiL",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 5,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "00:31"
+            },
+            {
+              "player_name": "A",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Abu Zahra",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 4,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Obsession",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "02:07"
+            }
+          ]
         },
-        "time": "2025-10-07T19:39:28.840Z"
+        "time": "2025-10-07T20:57:31.500Z"
+      }
+    ]
+  },
+  {
+    "ign": "Abu Zahra",
+    "points": 4,
+    "history": [
+      {
+        "gameId": "game_1759870651509_yvffufxcx",
+        "pts": 4,
+        "meta": {
+          "source": "manual_image",
+          "by": "1350130325329805353",
+          "raw": [
+            {
+              "player_name": "Lxyth",
+              "kills": 9,
+              "negative": 0,
+              "deaths": 7,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "AnxiL",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 5,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "00:31"
+            },
+            {
+              "player_name": "A",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Abu Zahra",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 4,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Obsession",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "02:07"
+            }
+          ]
+        },
+        "time": "2025-10-07T20:57:31.509Z"
+      }
+    ]
+  },
+  {
+    "ign": "A",
+    "points": -2,
+    "history": [
+      {
+        "gameId": "game_1759870651511_o6oq9agrl",
+        "pts": -2,
+        "meta": {
+          "source": "manual_image",
+          "by": "1350130325329805353",
+          "raw": [
+            {
+              "player_name": "Lxyth",
+              "kills": 9,
+              "negative": 0,
+              "deaths": 7,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "AnxiL",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 5,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "00:31"
+            },
+            {
+              "player_name": "A",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Abu Zahra",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 4,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Obsession",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "02:07"
+            }
+          ]
+        },
+        "time": "2025-10-07T20:57:31.511Z"
+      }
+    ]
+  },
+  {
+    "ign": "Obsession",
+    "points": -8,
+    "history": [
+      {
+        "gameId": "game_1759870651512_msxdrrlhf",
+        "pts": -8,
+        "meta": {
+          "source": "manual_image",
+          "by": "1350130325329805353",
+          "raw": [
+            {
+              "player_name": "Lxyth",
+              "kills": 9,
+              "negative": 0,
+              "deaths": 7,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "AnxiL",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 5,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "00:31"
+            },
+            {
+              "player_name": "A",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Abu Zahra",
+              "kills": 8,
+              "negative": 0,
+              "deaths": 4,
+              "assists": 2,
+              "rating": null,
+              "obj_time": null
+            },
+            {
+              "player_name": "Obsession",
+              "kills": 6,
+              "negative": 0,
+              "deaths": 8,
+              "assists": 2,
+              "rating": null,
+              "obj_time": "02:07"
+            }
+          ]
+        },
+        "time": "2025-10-07T20:57:31.512Z"
       }
     ]
   }
