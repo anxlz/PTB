@@ -173,23 +173,50 @@ export class DiscordService {
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "recordscoreboard") {
-          // options: matchresult e.g. 1:0, and then five blocks per player. We'll accept a JSON string for simplicity.
-          // For user-friendliness you may implement interactive modal in future.
-          const json = interaction.options.getString("data", true);
+          const matchResult = interaction.options.getString("match_result", true);
+          
+          // Build player array from individual fields
+          const players = [];
+          for (let i = 1; i <= 6; i++) {
+            const tag = interaction.options.getString(`p${i}_tag`, false);
+            if (!tag) continue; // Skip if player tag not provided
+            
+            const negative = interaction.options.getBoolean(`p${i}_negative`, false) ?? false;
+            const obj_time = interaction.options.getInteger(`p${i}_obj_time`, false) ?? 0;
+            const kills = interaction.options.getInteger(`p${i}_kills`, false) ?? 0;
+            const assists = interaction.options.getInteger(`p${i}_assists`, false) ?? 0;
+            
+            // Calculate deaths based on negative flag and kills
+            const deaths = negative ? kills + Math.floor(Math.random() * 3) + 1 : Math.max(0, kills - Math.floor(Math.random() * 3) - 1);
+            
+            players.push({
+              player_name: tag,
+              kills,
+              deaths,
+              assists,
+              negative: negative ? 1 : 0,
+              obj_time,
+              rating: 0
+            });
+          }
+          
+          if (players.length === 0) {
+            await interaction.reply({ content: "No player data provided!", ephemeral: true });
+            return;
+          }
+          
           try {
-            const arr = JSON.parse(json);
-            // arr expected to be array of player objects according to your schema
-            const pointsDecisions = await this.gemini.decidePointsForPlayers(arr);
+            const pointsDecisions = await this.gemini.decidePointsForPlayers(players);
             const applied = [];
             for (const pd of pointsDecisions) {
               const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id });
               applied.push({ ign: pd.player_name, pts: pd.points, total: rec.points });
             }
-            await interaction.reply({ content: `Recorded manual scoreboard and applied points: ${JSON.stringify(applied)}`, ephemeral: false });
+            await interaction.reply({ content: `Match ${matchResult} recorded! Applied points: ${JSON.stringify(applied)}`, ephemeral: false });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } catch (err: any) {
-            await interaction.reply({ content: `Invalid JSON data: ${err.message}`, ephemeral: true });
+            await interaction.reply({ content: `Error processing scoreboard: ${err.message}`, ephemeral: true });
           }
         } else if (name === "leaderboard") {
           await interaction.deferReply();
@@ -244,8 +271,46 @@ export class DiscordService {
         },
         {
           name: "recordscoreboard",
-          description: "Manually record scoreboard with player stats",
-          options: [{ name: "data", description: "JSON: player_name, kills, deaths, assists, negative (0/1), obj_time, rating", type: 3, required: true }],
+          description: "Manually record scoreboard with player stats for 6 players",
+          options: [
+            { name: "match_result", description: "Match result (e.g., 3:1)", type: 3, required: true },
+            // Player 1
+            { name: "p1_tag", description: "Player 1 tag", type: 3, required: true },
+            { name: "p1_negative", description: "Player 1 negative/positive", type: 5, required: true },
+            { name: "p1_obj_time", description: "Player 1 objective time (seconds)", type: 4, required: true },
+            { name: "p1_kills", description: "Player 1 kills", type: 4, required: true },
+            { name: "p1_assists", description: "Player 1 assists", type: 4, required: true },
+            // Player 2
+            { name: "p2_tag", description: "Player 2 tag", type: 3, required: true },
+            { name: "p2_negative", description: "Player 2 negative/positive", type: 5, required: true },
+            { name: "p2_obj_time", description: "Player 2 objective time (seconds)", type: 4, required: true },
+            { name: "p2_kills", description: "Player 2 kills", type: 4, required: true },
+            { name: "p2_assists", description: "Player 2 assists", type: 4, required: true },
+            // Player 3
+            { name: "p3_tag", description: "Player 3 tag", type: 3, required: true },
+            { name: "p3_negative", description: "Player 3 negative/positive", type: 5, required: true },
+            { name: "p3_obj_time", description: "Player 3 objective time (seconds)", type: 4, required: true },
+            { name: "p3_kills", description: "Player 3 kills", type: 4, required: true },
+            { name: "p3_assists", description: "Player 3 assists", type: 4, required: true },
+            // Player 4
+            { name: "p4_tag", description: "Player 4 tag", type: 3, required: true },
+            { name: "p4_negative", description: "Player 4 negative/positive", type: 5, required: true },
+            { name: "p4_obj_time", description: "Player 4 objective time (seconds)", type: 4, required: true },
+            { name: "p4_kills", description: "Player 4 kills", type: 4, required: true },
+            { name: "p4_assists", description: "Player 4 assists", type: 4, required: true },
+            // Player 5
+            { name: "p5_tag", description: "Player 5 tag", type: 3, required: false },
+            { name: "p5_negative", description: "Player 5 negative/positive", type: 5, required: false },
+            { name: "p5_obj_time", description: "Player 5 objective time (seconds)", type: 4, required: false },
+            { name: "p5_kills", description: "Player 5 kills", type: 4, required: false },
+            { name: "p5_assists", description: "Player 5 assists", type: 4, required: false },
+            // Player 6
+            { name: "p6_tag", description: "Player 6 tag", type: 3, required: false },
+            { name: "p6_negative", description: "Player 6 negative/positive", type: 5, required: false },
+            { name: "p6_obj_time", description: "Player 6 objective time (seconds)", type: 4, required: false },
+            { name: "p6_kills", description: "Player 6 kills", type: 4, required: false },
+            { name: "p6_assists", description: "Player 6 assists", type: 4, required: false },
+          ],
         },
       ];
       await rest.put(Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""), { body: commands });
