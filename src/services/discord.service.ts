@@ -15,7 +15,7 @@ import {
 } from "discord.js";
 import dotenv from "dotenv";
 import { TesseractService } from "./tesseract.service";
-import { GeminiService } from "./gemini.service";
+import { GroqService } from "./groq.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
 import { LogsService } from "./logs.service";
@@ -28,7 +28,7 @@ export class DiscordService {
   private logger = new Logger(DiscordService.name);
   client: Client;
   ocr: TesseractService;
-  gemini: GeminiService;
+  groq: GroqService;
   points: PointsService;
   renderer: RenderService;
   logs: LogsService;
@@ -48,7 +48,7 @@ export class DiscordService {
     });
 
     this.ocr = new TesseractService();
-    this.gemini = new GeminiService();
+    this.groq = new GroqService();
     this.points = new PointsService();
     this.renderer = new RenderService();
     this.logs = new LogsService();
@@ -81,14 +81,14 @@ export class DiscordService {
         if (!image) return;
         const url = image.url;
         
-        // Use free Tesseract OCR + Gemini text analysis
+        // Use free Tesseract OCR + Groq AI text analysis
         const ocrText = await this.ocr.extractTextFromImageUrl(url);
         if (!ocrText || ocrText.trim().length < 10) {
           await this.logInvalid(msg, url, "No OCR text found");
           return;
         }
         
-        const players = await this.gemini.extractScoreboard(ocrText);
+        const players = await this.groq.extractScoreboard(ocrText);
         if (!players || players.length === 0) {
           await this.logInvalid(msg, url, "Could not extract scoreboard JSON");
           return;
@@ -97,10 +97,10 @@ export class DiscordService {
         for (const p of players) {
           p.negative = (typeof p.kills === "number" && typeof p.deaths === "number" && p.kills < p.deaths) ? 1 : 0;
         }
-        // decide points via Gemini
-        const pointsDecisions = await this.gemini.decidePointsForPlayers(players);
+        // decide points via Groq AI
+        const pointsDecisions = await this.groq.decidePointsForPlayers(players);
         if (!pointsDecisions) {
-          await this.logInvalid(msg, url, "Gemini could not decide points");
+          await this.logInvalid(msg, url, "Groq could not decide points");
           return;
         }
         // prepare points but don't apply yet - wait for tagging
@@ -268,7 +268,7 @@ export class DiscordService {
           }
           
           try {
-            const pointsDecisions = await this.gemini.decidePointsForPlayers(players);
+            const pointsDecisions = await this.groq.decidePointsForPlayers(players);
             const applied = [];
             for (const pd of pointsDecisions) {
               const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id, raw: players });
@@ -319,14 +319,14 @@ export class DiscordService {
           const p5 = interaction.options.getUser("player5", true);
           
           try {
-            // Use free Tesseract OCR + Gemini text analysis
+            // Use free Tesseract OCR + Groq AI text analysis
             const ocrText = await this.ocr.extractTextFromImageUrl(imageAttachment.url);
             if (!ocrText || ocrText.trim().length < 10) {
               await interaction.editReply({ content: "Could not extract text from image." });
               return;
             }
             
-            const players = await this.gemini.extractScoreboard(ocrText);
+            const players = await this.groq.extractScoreboard(ocrText);
             if (!players || players.length < 5) {
               await interaction.editReply({ content: "Could not extract valid scoreboard data from image." });
               return;
@@ -346,7 +346,7 @@ export class DiscordService {
             }
             
             // Calculate points
-            const pointsDecisions = await this.gemini.decidePointsForPlayers(players.slice(0, 5));
+            const pointsDecisions = await this.groq.decidePointsForPlayers(players.slice(0, 5));
             if (!pointsDecisions) {
               await interaction.editReply({ content: "Could not calculate points." });
               return;
