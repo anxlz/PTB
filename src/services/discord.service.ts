@@ -782,16 +782,6 @@ export class DiscordService {
               return;
             }
 
-            // Prepare points data
-            const applied = [];
-            for (const pd of pointsDecisions) {
-              applied.push({ ign: pd.player_name, pts: Number(pd.points) || 0 });
-            }
-
-            // Log match with tagging
-            const msg = { url: `sendresult by ${interaction.user.tag}` } as any;
-            await this.logMatchWithTagging(msg, imageAttachment.url, players, applied);
-
             // Store pending result data
             const resultId = Date.now().toString();
             this.pendingResults.set(resultId, {
