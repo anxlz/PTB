@@ -18,7 +18,21 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 
 ## Recent Changes (October 7, 2025)
 
-### Latest Updates
+### Latest Updates (Session 2)
+- **Fixed Google Cloud Vision OCR**: Set up proper credentials loading for data scraping
+  - Added credentials file loading with path resolution
+  - OCR now works correctly with Google Cloud Vision API
+- **Bot Status with Top 3 Players**: Bot presence shows live leaderboard leaders
+  - Displays top 3 players with medals (🥇🥈🥉) and points
+  - Shows Discord nicknames instead of user IDs
+  - Implements 5-minute username caching to prevent rate limiting
+- **Gold Crown on 1st Place Avatar**: Visual indicator for leaderboard leader
+  - Custom-drawn crown shape in gold (#FFD700) on top-left of avatar
+  - Replaces emoji with canvas paths for reliable rendering on all platforms
+- **Profile Command**: Verified and working correctly
+  - Shows player stats with avatar, points, KDA, and total kills
+
+### Earlier Updates (Session 1)
 - **Replaced OpenAI with Gemini**: Migrated from OpenAI API to Google Gemini (gemini-2.5-flash) for AI features
   - Created new GeminiService replacing OpenAIService
   - Updated scoreboard extraction and point decision logic to use Gemini
