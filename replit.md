@@ -1,7 +1,7 @@
 # Discord Bot - Team Score Tracker
 
 ## Overview
-This is a Discord bot built with NestJS and TypeScript that automatically tracks game match scores from screenshots. The bot uses Tesseract.js for free OCR text extraction and Google Gemini (free tier) for intelligent scoreboard parsing and point assignment.
+This is a Discord bot built with NestJS and TypeScript that automatically tracks game match scores from screenshots. The bot uses Tesseract.js for free OCR text extraction and Groq AI (with llama-3.3-70b-versatile) for intelligent scoreboard parsing and point assignment.
 
 ## Purpose
 - Automatically extracts player stats from game scoreboard screenshots
@@ -18,7 +18,19 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 
 ## Recent Changes (October 7, 2025)
 
-### Latest Updates (Session 3)
+### Latest Updates (Session 4)
+- **Replaced Gemini with Groq AI**: Switched from Google Gemini to Groq AI for faster inference
+  - Using llama-3.3-70b-versatile model for scoreboard parsing and point decisions
+  - Groq provides ultra-fast inference speeds (hundreds of tokens/second)
+  - Integrated groq-sdk package for Node.js
+  - All AI functionality (OCR parsing and point assignment) now uses Groq
+- **Added Leaderboard Sort Menu**: Interactive sorting options for leaderboard display
+  - Sort by: Points, K/D, Kills, Obj Time, MVP
+  - Buttons change color to indicate active sort mode (Primary = active, Secondary = inactive)
+  - Sort selection persists until changed by user
+  - Leaderboard title shows current sort mode
+
+### Earlier Updates (Session 3)
 - **Replaced Google Cloud Vision with Tesseract.js**: Switched to completely free OCR
   - Google Cloud Vision required billing to be enabled
   - Tesseract.js is open-source, works on Replit, no API key needed
@@ -75,7 +87,7 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 ### Tech Stack
 - **Framework**: NestJS with TypeScript
 - **Discord**: discord.js v14
-- **AI/ML**: Google Gemini API (gemini-2.5-flash, free tier), Tesseract.js (free OCR)
+- **AI/ML**: Groq AI (llama-3.3-70b-versatile), Tesseract.js (free OCR)
 - **Rendering**: Canvas API for leaderboard images with Discord avatars
 - **Runtime**: Node.js 20 with ts-node
 
@@ -91,7 +103,7 @@ src/
 ├── services/          # Core services
 │   ├── discord.service.ts      # Main bot logic
 │   ├── tesseract.service.ts    # OCR text extraction with Tesseract.js
-│   ├── gemini.service.ts       # AI scoreboard parsing with Gemini
+│   ├── groq.service.ts         # AI scoreboard parsing with Groq
 │   ├── points.service.ts       # Point management
 │   ├── render.service.ts       # Leaderboard image rendering with avatars
 │   └── logs.service.ts         # Logging utility
@@ -110,7 +122,7 @@ assets/
 #### 1. Automatic Score Tracking
 - Monitors RESULTS_CHANNEL_ID for screenshot uploads
 - Uses Tesseract.js OCR to extract text from images
-- Uses Gemini AI to parse scoreboard data and validate format
+- Uses Groq AI to parse scoreboard data and validate format
 - Automatically assigns points (-15 to +15) based on player performance
 - Updates leaderboard and logs results
 
@@ -127,6 +139,7 @@ assets/
 - Paginated display (10 players per page)
 - Auto-updates every 60 seconds
 - Interactive navigation with ◀ ▶ buttons
+- **Interactive sorting**: Choose to sort by Points, K/D, Kills, Obj Time, or MVP
 - Custom rendered images using Canvas with Discord avatars
 - Shows user avatars when linked via /setign command
 
@@ -139,7 +152,7 @@ assets/
 - `RESULTS_CHANNEL_ID` - Channel for match results
 - `LOG_CHANNEL_ID` - Channel for bot logs
 - `OWNER_ID` - Discord user ID of bot owner
-- `GEMINI_API_KEY` - Google Gemini API key (free tier available)
+- `GROQ_API_KEY` - Groq AI API key for llama-3.3-70b-versatile model
 
 ### Optional Configuration
 - `UPDATE_INTERVAL_SECONDS` - Leaderboard update interval (default: 60)
@@ -148,8 +161,8 @@ assets/
 
 1. **Image Upload**: User posts a game scoreboard screenshot in the results channel
 2. **OCR Processing**: Tesseract.js extracts text from the image (completely free)
-3. **AI Parsing**: Gemini AI analyzes the text and extracts player stats (name, kills, deaths, assists, rating, obj_time)
-4. **Point Assignment**: Gemini assigns points based on performance (-15 to +15), considering K/D ratio, objective time, and rating
+3. **AI Parsing**: Groq AI analyzes the text and extracts player stats (name, kills, deaths, assists, rating, obj_time)
+4. **Point Assignment**: Groq AI assigns points based on performance (-15 to +15), considering K/D ratio, objective time, and rating
 5. **Storage**: Points are added to the player's total in points.json
 6. **Logging**: Match details are logged to the log channel
 7. **Update**: Leaderboard is automatically updated and displayed with player avatars
@@ -174,14 +187,14 @@ This executes: `ts-node -r tsconfig-paths/register src/main.ts`
 ### Dependencies
 - Canvas rendering requires system libraries (installed via Nix)
 - Tesseract.js for free OCR (no API key needed)
-- Google Gemini API (@google/genai) for AI features
+- Groq SDK (groq-sdk) for AI features
 - Discord.js v14 with proper type guards
 
 ### Setup
-1. **Gemini API** (free tier):
-   - Get a free API key from https://ai.google.dev/
-   - Free tier includes: 15 requests/minute, 1 million tokens/day
-   - Set GEMINI_API_KEY environment variable
+1. **Groq AI API**:
+   - Get a free API key from https://console.groq.com/
+   - Uses llama-3.3-70b-versatile model for ultra-fast inference
+   - Set GROQ_API_KEY environment variable
    
 2. **Tesseract.js OCR** (completely free):
    - No setup required, works automatically
