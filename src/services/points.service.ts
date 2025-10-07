@@ -143,7 +143,7 @@ export class PointsService {
     return rec;
   }
 
-  addPointsByIGN(ign: string, pts: number, meta?: any) {
+  addPointsByIGN(ign: string, pts: number, meta?: any): { record: any, gameId: string } {
     const data = this.read();
     
     // First, try to find by exact IGN match
@@ -173,7 +173,7 @@ export class PointsService {
     const gameId = this.generateGameId();
     rec.history.push({ gameId, pts, meta, time: new Date().toISOString() });
     this.write(data);
-    return rec;
+    return { record: rec, gameId };
   }
 
   setPointsByIGN(ign: string, pts: number, meta?: any) {

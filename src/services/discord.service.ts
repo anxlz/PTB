@@ -268,8 +268,8 @@ export class DiscordService {
             }];
           }
           
-          const rec = this.points.addPointsByIGN(ign, pts, meta);
-          await interaction.reply({ content: `Added ${pts} points to **${ign}**. New total: ${rec.points}`, ephemeral: true });
+          const result = this.points.addPointsByIGN(ign, pts, meta);
+          await interaction.reply({ content: `Added ${pts} points to **${ign}**. New total: ${result.record.points}`, ephemeral: true });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
         } else if (name === "editpoints") {
@@ -359,11 +359,32 @@ export class DiscordService {
           try {
             const pointsDecisions = await this.groq.decidePointsForPlayers(players);
             const applied = [];
+            const gameIds = [];
             for (const pd of pointsDecisions) {
-              const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id, raw: players });
-              applied.push({ ign: pd.player_name, pts: pd.points, total: rec.points });
+              const result = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id, raw: players });
+              applied.push({ ign: pd.player_name, pts: pd.points, total: result.record.points, gameId: result.gameId });
+              gameIds.push(result.gameId);
             }
-            await interaction.reply({ content: `Match ${matchResult} recorded! Applied points: ${JSON.stringify(applied)}`, ephemeral: false });
+            
+            const embed = new EmbedBuilder()
+              .setTitle("✅ Match Recorded")
+              .setDescription(`Match result: **${matchResult}**`)
+              .addFields(
+                { 
+                  name: "Points Applied", 
+                  value: applied.map(a => `${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts} pts → **${a.total}** total`).join("\n"), 
+                  inline: false 
+                },
+                { 
+                  name: "Game IDs (for /editgame)", 
+                  value: applied.map(a => `${a.ign}: \`${a.gameId}\``).join("\n"), 
+                  inline: false 
+                }
+              )
+              .setColor(0x00FF00)
+              .setTimestamp();
+            
+            await interaction.reply({ embeds: [embed] });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } catch (err: any) {
@@ -449,15 +470,32 @@ export class DiscordService {
             // Apply points
             const applied = [];
             for (const pd of pointsDecisions) {
-              const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { 
+              const result = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { 
                 source: "manual_image", 
                 by: interaction.user.id,
                 raw: players 
               });
-              applied.push({ ign: pd.player_name, pts: pd.points, total: rec.points });
+              applied.push({ ign: pd.player_name, pts: pd.points, total: result.record.points, gameId: result.gameId });
             }
             
-            await interaction.editReply({ content: `Match recorded! Points applied: ${applied.map(a => `${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts}`).join(', ')}` });
+            const embed = new EmbedBuilder()
+              .setTitle("✅ Match Recorded from Image")
+              .addFields(
+                { 
+                  name: "Points Applied", 
+                  value: applied.map(a => `${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts} pts → **${a.total}** total`).join("\n"), 
+                  inline: false 
+                },
+                { 
+                  name: "Game IDs (for /editgame)", 
+                  value: applied.map(a => `${a.ign}: \`${a.gameId}\``).join("\n"), 
+                  inline: false 
+                }
+              )
+              .setColor(0x00FF00)
+              .setTimestamp();
+            
+            await interaction.editReply({ embeds: [embed] });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } catch (err: any) {
@@ -921,13 +959,13 @@ export class DiscordService {
         const pointsData = pendingMatch.applied[rank - 1];
         if (!pointsData) continue;
         
-        const rec = this.points.addPointsByIGN(taggedIgn, pointsData.pts, { 
+        const result = this.points.addPointsByIGN(taggedIgn, pointsData.pts, { 
           source: "auto_tagged", 
           raw: pendingMatch.players,
           originalIgn: pointsData.ign,
           rank
         });
-        finalApplied.push({ ign: taggedIgn, pts: pointsData.pts, total: rec.points, rank });
+        finalApplied.push({ ign: taggedIgn, pts: pointsData.pts, total: result.record.points, rank, gameId: result.gameId });
       }
       
       // Log completion
@@ -937,10 +975,16 @@ export class DiscordService {
           const embed = new EmbedBuilder()
             .setTitle("🎉 Points Applied!")
             .setDescription(`All players tagged for match.`)
-            .addFields({
-              name: "Points Applied",
-              value: finalApplied.map(a => `**Rank ${a.rank}:** ${a.ign} — ${a.pts > 0 ? '+' : ''}${a.pts} pts (Total: ${a.total})`).join("\n")
-            })
+            .addFields(
+              {
+                name: "Points Applied",
+                value: finalApplied.map(a => `**Rank ${a.rank}:** ${a.ign} — ${a.pts > 0 ? '+' : ''}${a.pts} pts (Total: ${a.total})`).join("\n")
+              },
+              {
+                name: "Game IDs (for /editgame)",
+                value: finalApplied.map(a => `${a.ign}: \`${a.gameId}\``).join("\n")
+              }
+            )
             .setColor(0x00FF00)
             .setTimestamp();
           await (ch as any).send({ embeds: [embed] });
