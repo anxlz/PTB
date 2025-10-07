@@ -1,15 +1,15 @@
 // src/commands/leaderboard.command.ts
-import { SlashCommand, Context } from 'necord';
-import { CommandInteraction, EmbedBuilder } from 'discord.js';
-import { Injectable } from '@nestjs/common';
-import axios from 'axios';
-import { BOT_CONFIG } from '../config/constants';
+import { SlashCommand, Context } from "necord";
+import { CommandInteraction, EmbedBuilder } from "discord.js";
+import { Injectable } from "@nestjs/common";
+import axios from "axios";
+import { BOT_CONFIG } from "../config/constants";
 
 @Injectable()
 export class LeaderboardCommand {
   @SlashCommand({
-    name: 'leaderboard',
-    description: 'View the global leaderboard',
+    name: "leaderboard",
+    description: "View the global leaderboard",
   })
   async onLeaderboard(@Context() [interaction]: [CommandInteraction]) {
     try {
@@ -21,7 +21,7 @@ export class LeaderboardCommand {
 
       if (!Array.isArray(data) || data.length === 0) {
         return interaction.reply({
-          content: '⚠️ The leaderboard is currently empty.',
+          content: "⚠️ The leaderboard is currently empty.",
           ephemeral: true,
         });
       }
@@ -32,19 +32,19 @@ export class LeaderboardCommand {
           (player, i) =>
             `**${i + 1}. ${player.username || player.name}** — ${player.points || player.score} pts`,
         )
-        .join('\n');
+        .join("\n");
 
       const embed = new EmbedBuilder()
-        .setTitle('🏆 Leaderboard')
+        .setTitle("🏆 Leaderboard")
         .setColor(BOT_CONFIG.EMBED_COLOR)
         .setDescription(topPlayers)
         .setFooter({ text: BOT_CONFIG.FOOTER_TEXT });
 
       return interaction.reply({ embeds: [embed], ephemeral: false });
     } catch (error) {
-      console.error('Leaderboard fetch failed:', error.message);
+      console.error("Leaderboard fetch failed:", error.message);
       return interaction.reply({
-        content: '❌ Failed to load leaderboard data from the API.',
+        content: "❌ Failed to load leaderboard data from the API.",
         ephemeral: true,
       });
     }
