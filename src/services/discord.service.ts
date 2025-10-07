@@ -36,6 +36,7 @@ export class DiscordService {
   logChannelId: string;
   leaderboardMessageId?: string;
   currentPage = 1;
+  currentSortBy: string = "points";
   cachePlayers = [];
   usernameCache: Map<string, { name: string, timestamp: number }> = new Map();
   CACHE_DURATION = 300000; // 5 minutes in milliseconds
@@ -130,6 +131,16 @@ export class DiscordService {
               const total = Math.max(1, Math.ceil(this.cachePlayers.length / 10));
               this.currentPage = Math.min(total, this.currentPage + 1);
             }
+            await this.postOrUpdateLeaderboard();
+            return;
+          }
+
+          // Handle leaderboard sorting
+          if (id.startsWith("sort_")) {
+            await interaction.deferUpdate();
+            const sortType = id.replace("sort_", "");
+            this.currentSortBy = sortType;
+            this.currentPage = 1; // Reset to page 1 when changing sort
             await this.postOrUpdateLeaderboard();
             return;
           }
@@ -712,24 +723,49 @@ export class DiscordService {
       if (!ch || !("send" in ch)) return;
       const totalPages = Math.max(1, Math.ceil(this.cachePlayers.length / 10));
       this.currentPage = Math.min(this.currentPage, totalPages);
-      const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, this.currentPage, this.client);
+      const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, this.currentPage, this.client, this.currentSortBy);
       const attachment = new AttachmentBuilder(buffer, { name: "leaderboard.png" });
-      const embed = new EmbedBuilder().setTitle("🏆 Leaderboard").setColor(0x8943F9).setImage("attachment://leaderboard.png").setFooter({ text: `Page ${this.currentPage} / ${totalPages}` });
+      
+      // Format sort display name
+      const sortDisplayNames: { [key: string]: string } = {
+        "points": "Points",
+        "kd": "K/D",
+        "kills": "Kills",
+        "objective_time": "Obj Time",
+        "mvp": "MVP"
+      };
+      const sortDisplay = sortDisplayNames[this.currentSortBy] || "Points";
+      
+      const embed = new EmbedBuilder()
+        .setTitle(`🏆 Leaderboard (${sortDisplay})`)
+        .setColor(0x8943F9)
+        .setImage("attachment://leaderboard.png")
+        .setFooter({ text: `Page ${this.currentPage} / ${totalPages}` });
 
-      const row = new ActionRowBuilder().addComponents(
+      // Pagination buttons
+      const paginationRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("prev_page").setLabel("◀").setStyle(ButtonStyle.Secondary).setDisabled(this.currentPage <= 1),
         new ButtonBuilder().setCustomId("next_page").setLabel("▶").setStyle(ButtonStyle.Secondary).setDisabled(this.currentPage >= totalPages)
+      );
+
+      // Sorting buttons
+      const sortRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("sort_points").setLabel("Points").setStyle(this.currentSortBy === "points" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("sort_kd").setLabel("K/D").setStyle(this.currentSortBy === "kd" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("sort_kills").setLabel("Kills").setStyle(this.currentSortBy === "kills" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("sort_objective_time").setLabel("Obj Time").setStyle(this.currentSortBy === "objective_time" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("sort_mvp").setLabel("MVP").setStyle(this.currentSortBy === "mvp" ? ButtonStyle.Primary : ButtonStyle.Secondary)
       );
 
       if (this.leaderboardMessageId) {
         const msg = await (ch as any).messages.fetch(this.leaderboardMessageId);
         if (msg) {
-          await msg.edit({ embeds: [embed], files: [attachment], components: [row] });
+          await msg.edit({ embeds: [embed], files: [attachment], components: [paginationRow, sortRow] });
           await this.updateBotStatus();
           return;
         }
       }
-      const sent = await (ch as any).send({ embeds: [embed], files: [attachment], components: [row] });
+      const sent = await (ch as any).send({ embeds: [embed], files: [attachment], components: [paginationRow, sortRow] });
       this.leaderboardMessageId = sent.id;
       await this.updateBotStatus();
     } catch (err) {
