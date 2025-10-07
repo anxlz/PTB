@@ -94,7 +94,10 @@ export class DiscordService {
     this.client.on("messageCreate", async (msg: Message) => {
       try {
         if (!msg.guild) return;
-        if (msg.channelId !== this.channelId) return;
+        
+        // Check if message is from any of the configured results channels
+        const resultsChannels = this.config.getResultsChannelIds();
+        if (!resultsChannels.includes(msg.channelId)) return;
         
         // Check if automatic recording is enabled
         if (!this.autoRecordEnabled) return;
