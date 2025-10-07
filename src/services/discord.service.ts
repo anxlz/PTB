@@ -108,6 +108,28 @@ export class DiscordService {
         if (!image) return;
         const url = image.url;
         
+        // Delete original message and resend in embed format with timestamp
+        try {
+          const author = msg.author;
+          const originalContent = msg.content || "";
+          await msg.delete();
+          
+          const embed = new EmbedBuilder()
+            .setAuthor({ name: author.displayName || author.username, iconURL: author.displayAvatarURL() })
+            .setDescription(originalContent || "Match Screenshot")
+            .setImage(url)
+            .setColor(0x5865F2)
+            .setFooter({ text: `Posted on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}` })
+            .setTimestamp();
+          
+          const resentMsg = await (msg.channel as any).send({ embeds: [embed] });
+          
+          // Update msg reference to the new message for further processing
+          msg = resentMsg as Message;
+        } catch (err) {
+          this.logger.error("Failed to delete and resend message", err);
+        }
+        
         // Use free Tesseract OCR + Groq AI text analysis
         const ocrText = await this.ocr.extractTextFromImageUrl(url);
         if (!ocrText || ocrText.trim().length < 10) {
