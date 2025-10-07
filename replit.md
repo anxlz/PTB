@@ -28,6 +28,11 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
   - Returns bot status, uptime, and timestamp
   - Can be used with UptimeRobot or similar services to keep bot alive 24/7
   - URL displayed in console on startup: `https://workspace.anxpme.repl.co/health`
+- **Enhanced Match Recording Output**: All match recording methods now display results in embeds with game IDs
+  - `/recmanual` command now shows results in a formatted embed instead of plain text
+  - Auto match record, `/recmanual`, and `/recordimage` all display game IDs for each player
+  - Game IDs can be used with `/editgame` command to edit specific match records later
+  - Makes it easier to track and correct match data
 
 ### Earlier Updates (Session 5)
 - **Enhanced addpoints/editpoints Commands**: Added optional stat tracking
