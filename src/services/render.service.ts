@@ -95,6 +95,13 @@ export class RenderService {
       ctx.strokeStyle = frame;
       ctx.stroke();
 
+      // Add crown for 1st place
+      if (rank === 1) {
+        ctx.fillStyle = "#FFD700"; // Gold color
+        ctx.font = `32px Arial`;
+        ctx.fillText("👑", ax - radius - 10, ay - radius + 10);
+      }
+
       // name & points
       ctx.font = `20px "${FONT_FAMILY}"`;
       ctx.fillStyle = "#FFFFFF";

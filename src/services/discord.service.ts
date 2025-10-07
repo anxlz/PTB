@@ -435,11 +435,35 @@ export class DiscordService {
         return;
       }
 
-      // Format top 3 players for status
-      const statusText = top3.map((p, i) => {
+      // Format top 3 players for status with Discord nicknames
+      const playerNames = await Promise.all(top3.map(async (p) => {
+        let displayName = p.ign || 'Unknown';
+        let userId = p.discordId;
+        
+        // Extract user ID from mention if needed
+        if (!userId && p.ign && p.ign.match(/^<@!?(\d+)>$/)) {
+          const match = p.ign.match(/^<@!?(\d+)>$/);
+          if (match) userId = match[1];
+        }
+        
+        // Fetch Discord user to get their display name
+        if (userId) {
+          try {
+            const user = await this.client.users.fetch(userId);
+            if (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/)) {
+              displayName = user.displayName || user.username;
+            }
+          } catch (err) {
+            // Keep original name if fetch fails
+          }
+        }
+        
+        return displayName;
+      }));
+
+      const statusText = playerNames.map((name, i) => {
         const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
-        const name = p.ign || 'Unknown';
-        const pts = p.points || 0;
+        const pts = top3[i].points || 0;
         return `${medal} ${name}: ${pts}`;
       }).join(' | ');
 
