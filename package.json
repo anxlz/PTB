@@ -1,0 +1,27 @@
+{
+  "name": "teamup-offline-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "ts-node -r tsconfig-paths/register src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start:prod": "node dist/main.js"
+  },
+  "dependencies": {
+    "@google-cloud/vision": "^3.2.0",
+    "canvas": "^2.11.2",
+    "discord.js": "^14.15.3",
+    "dotenv": "^16.3.1",
+    "gifencoder": "^2.0.1",
+    "node-fetch": "^2.6.7",
+    "ts-node": "^10.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.2.5",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.1.6",
+    "@nestjs/common": "^10.0.0",
+    "@nestjs/core": "^10.0.0",
+    "@nestjs/platform-express": "^10.0.0"
+  }
+}
