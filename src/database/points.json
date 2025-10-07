@@ -52,7 +52,7 @@
   },
   {
     "ign": "<@1350130325329805353>",
-    "points": 0,
+    "points": 14,
     "history": [
       {
         "pts": 9,
@@ -137,6 +137,62 @@
           "by": "163780855674699776"
         },
         "time": "2025-10-07T18:08:51.935Z"
+      },
+      {
+        "gameId": "game_1759865900176_mjjwthshr",
+        "pts": 14,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 40,
+              "deaths": 20,
+              "assists": 33,
+              "negative": 0,
+              "obj_time": 90,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 37,
+              "deaths": 11,
+              "assists": 20,
+              "negative": 0,
+              "obj_time": 100,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 33,
+              "deaths": 9,
+              "assists": 11,
+              "negative": 0,
+              "obj_time": 80,
+              "rating": 0
+            },
+            {
+              "player_name": "<@393859873965867008>",
+              "kills": 27,
+              "deaths": 40,
+              "assists": 11,
+              "negative": 1,
+              "obj_time": 150,
+              "rating": 0
+            },
+            {
+              "player_name": "<@827562851488759839>",
+              "kills": 11,
+              "deaths": 60,
+              "assists": 5,
+              "negative": 1,
+              "obj_time": 9,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-07T19:38:20.176Z"
       }
     ]
   },
@@ -264,7 +320,7 @@
   },
   {
     "ign": "<@163780855674699776>",
-    "points": 0,
+    "points": 12,
     "history": [
       {
         "gameId": "game_1759859268405_z76boydb7",
@@ -341,6 +397,62 @@
           "by": "163780855674699776"
         },
         "time": "2025-10-07T18:08:51.952Z"
+      },
+      {
+        "gameId": "game_1759865900175_sgtt3x75l",
+        "pts": 12,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 40,
+              "deaths": 20,
+              "assists": 33,
+              "negative": 0,
+              "obj_time": 90,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 37,
+              "deaths": 11,
+              "assists": 20,
+              "negative": 0,
+              "obj_time": 100,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 33,
+              "deaths": 9,
+              "assists": 11,
+              "negative": 0,
+              "obj_time": 80,
+              "rating": 0
+            },
+            {
+              "player_name": "<@393859873965867008>",
+              "kills": 27,
+              "deaths": 40,
+              "assists": 11,
+              "negative": 1,
+              "obj_time": 150,
+              "rating": 0
+            },
+            {
+              "player_name": "<@827562851488759839>",
+              "kills": 11,
+              "deaths": 60,
+              "assists": 5,
+              "negative": 1,
+              "obj_time": 9,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-07T19:38:20.175Z"
       }
     ]
   },
@@ -428,7 +540,7 @@
   },
   {
     "ign": "<@560133731248242698>",
-    "points": 0,
+    "points": 10,
     "history": [
       {
         "gameId": "game_1759859268423_wus35s4p0",
@@ -505,6 +617,62 @@
           "by": "163780855674699776"
         },
         "time": "2025-10-07T18:08:51.953Z"
+      },
+      {
+        "gameId": "game_1759865900187_rjgw6wb5e",
+        "pts": 10,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 40,
+              "deaths": 20,
+              "assists": 33,
+              "negative": 0,
+              "obj_time": 90,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 37,
+              "deaths": 11,
+              "assists": 20,
+              "negative": 0,
+              "obj_time": 100,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 33,
+              "deaths": 9,
+              "assists": 11,
+              "negative": 0,
+              "obj_time": 80,
+              "rating": 0
+            },
+            {
+              "player_name": "<@393859873965867008>",
+              "kills": 27,
+              "deaths": 40,
+              "assists": 11,
+              "negative": 1,
+              "obj_time": 150,
+              "rating": 0
+            },
+            {
+              "player_name": "<@827562851488759839>",
+              "kills": 11,
+              "deaths": 60,
+              "assists": 5,
+              "negative": 1,
+              "obj_time": 9,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-07T19:38:20.187Z"
       }
     ]
   },
@@ -587,6 +755,130 @@
           "by": "163780855674699776"
         },
         "time": "2025-10-07T18:08:51.954Z"
+      }
+    ]
+  },
+  {
+    "ign": "<@393859873965867008>",
+    "points": -3,
+    "history": [
+      {
+        "gameId": "game_1759865900190_5fxrgmo7n",
+        "pts": -3,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 40,
+              "deaths": 20,
+              "assists": 33,
+              "negative": 0,
+              "obj_time": 90,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 37,
+              "deaths": 11,
+              "assists": 20,
+              "negative": 0,
+              "obj_time": 100,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 33,
+              "deaths": 9,
+              "assists": 11,
+              "negative": 0,
+              "obj_time": 80,
+              "rating": 0
+            },
+            {
+              "player_name": "<@393859873965867008>",
+              "kills": 27,
+              "deaths": 40,
+              "assists": 11,
+              "negative": 1,
+              "obj_time": 150,
+              "rating": 0
+            },
+            {
+              "player_name": "<@827562851488759839>",
+              "kills": 11,
+              "deaths": 60,
+              "assists": 5,
+              "negative": 1,
+              "obj_time": 9,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-07T19:38:20.190Z"
+      }
+    ]
+  },
+  {
+    "ign": "<@827562851488759839>",
+    "points": -13,
+    "history": [
+      {
+        "gameId": "game_1759865900191_e9fzeyq9d",
+        "pts": -13,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 40,
+              "deaths": 20,
+              "assists": 33,
+              "negative": 0,
+              "obj_time": 90,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 37,
+              "deaths": 11,
+              "assists": 20,
+              "negative": 0,
+              "obj_time": 100,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 33,
+              "deaths": 9,
+              "assists": 11,
+              "negative": 0,
+              "obj_time": 80,
+              "rating": 0
+            },
+            {
+              "player_name": "<@393859873965867008>",
+              "kills": 27,
+              "deaths": 40,
+              "assists": 11,
+              "negative": 1,
+              "obj_time": 150,
+              "rating": 0
+            },
+            {
+              "player_name": "<@827562851488759839>",
+              "kills": 11,
+              "deaths": 60,
+              "assists": 5,
+              "negative": 1,
+              "obj_time": 9,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-07T19:38:20.191Z"
       }
     ]
   }
