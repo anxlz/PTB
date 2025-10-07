@@ -40,22 +40,104 @@ export class PointsService {
 
   findByIGN(ign: string) {
     const data = this.read();
-    return data.find((p) => p.ign.toLowerCase() === ign.toLowerCase()) || null;
+    
+    // First try exact IGN match
+    let rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
+    if (rec) return rec;
+    
+    // Check if IGN is a Discord mention or ID
+    const mentionMatch = ign.match(/^<@!?(\d+)>$/);
+    if (mentionMatch) {
+      const discordId = mentionMatch[1];
+      rec = data.find((p) => p.discordId === discordId);
+      if (rec) return rec;
+    } else if (/^\d{17,19}$/.test(ign)) {
+      rec = data.find((p) => p.discordId === ign);
+      if (rec) return rec;
+    }
+    
+    return null;
   }
 
   findByDiscordId(id: string) {
     const data = this.read();
     return data.find((p) => p.discordId === id) || null;
   }
+  
+  // Merge duplicate player records (call this to clean up existing duplicates)
+  mergeDuplicates() {
+    const data = this.read();
+    const mergedData: PlayerRecord[] = [];
+    const processedIds = new Set<string>();
+    const processedIgns = new Set<string>();
+    
+    for (const player of data) {
+      // Skip if already processed
+      if (player.discordId && processedIds.has(player.discordId)) continue;
+      if (player.ign && processedIgns.has(player.ign.toLowerCase())) continue;
+      
+      // Find all records that match this player
+      const duplicates = data.filter(p => 
+        (player.discordId && p.discordId === player.discordId) ||
+        (player.ign && p.ign.toLowerCase() === player.ign.toLowerCase())
+      );
+      
+      if (duplicates.length > 1) {
+        // Merge all duplicates into one record
+        const merged: PlayerRecord = {
+          discordId: duplicates.find(d => d.discordId)?.discordId,
+          ign: duplicates.find(d => d.ign)?.ign || player.ign,
+          points: duplicates.reduce((sum, d) => sum + (d.points || 0), 0),
+          history: duplicates.flatMap(d => d.history || []),
+          hidden: duplicates.some(d => d.hidden),
+          blacklisted: duplicates.some(d => d.blacklisted)
+        };
+        mergedData.push(merged);
+        this.logger.log(`Merged ${duplicates.length} records for player: ${merged.ign}`);
+      } else {
+        mergedData.push(player);
+      }
+      
+      if (player.discordId) processedIds.add(player.discordId);
+      if (player.ign) processedIgns.add(player.ign.toLowerCase());
+    }
+    
+    this.write(mergedData);
+    return mergedData.length;
+  }
 
   setIGN(discordId: string, ign: string) {
     const data = this.read();
     let rec = data.find((p) => p.discordId === discordId);
+    
+    // Check if there's an existing record with this IGN but no discordId
+    const ignRec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase() && !p.discordId);
+    
     if (!rec) {
-      rec = { discordId, ign, points: 0, history: [] };
-      data.push(rec);
+      if (ignRec) {
+        // Merge: add discordId to the existing IGN record
+        ignRec.discordId = discordId;
+        this.write(data);
+        this.logger.log(`Linked Discord ID to existing IGN record: ${ign}`);
+        return ignRec;
+      } else {
+        // Create new record
+        rec = { discordId, ign, points: 0, history: [] };
+        data.push(rec);
+      }
     } else {
-      rec.ign = ign;
+      if (ignRec && ignRec !== rec) {
+        // Merge ignRec into rec
+        rec.points = (rec.points || 0) + (ignRec.points || 0);
+        rec.history = [...(rec.history || []), ...(ignRec.history || [])];
+        rec.ign = ign;
+        // Remove the duplicate
+        const index = data.indexOf(ignRec);
+        if (index > -1) data.splice(index, 1);
+        this.logger.log(`Merged duplicate records for: ${ign}`);
+      } else {
+        rec.ign = ign;
+      }
     }
     this.write(data);
     return rec;
@@ -63,8 +145,25 @@ export class PointsService {
 
   addPointsByIGN(ign: string, pts: number, meta?: any) {
     const data = this.read();
+    
+    // First, try to find by exact IGN match
     let rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
+    
+    // If not found, check if this IGN is actually a Discord ID or mention
     if (!rec) {
+      // Check if it's a Discord mention format: <@123456> or <@!123456>
+      const mentionMatch = ign.match(/^<@!?(\d+)>$/);
+      if (mentionMatch) {
+        const discordId = mentionMatch[1];
+        rec = data.find((p) => p.discordId === discordId);
+      } else if (/^\d{17,19}$/.test(ign)) {
+        // Check if it's a raw Discord ID (17-19 digits)
+        rec = data.find((p) => p.discordId === ign);
+      }
+    }
+    
+    if (!rec) {
+      // Create new record only if no matching record found
       rec = { ign, points: pts, history: [] };
       data.push(rec);
     } else {
@@ -79,8 +178,25 @@ export class PointsService {
 
   setPointsByIGN(ign: string, pts: number, meta?: any) {
     const data = this.read();
+    
+    // First, try to find by exact IGN match
     let rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
+    
+    // If not found, check if this IGN is actually a Discord ID or mention
     if (!rec) {
+      // Check if it's a Discord mention format: <@123456> or <@!123456>
+      const mentionMatch = ign.match(/^<@!?(\d+)>$/);
+      if (mentionMatch) {
+        const discordId = mentionMatch[1];
+        rec = data.find((p) => p.discordId === discordId);
+      } else if (/^\d{17,19}$/.test(ign)) {
+        // Check if it's a raw Discord ID (17-19 digits)
+        rec = data.find((p) => p.discordId === ign);
+      }
+    }
+    
+    if (!rec) {
+      // Create new record only if no matching record found
       rec = { ign, points: pts, history: [] };
       data.push(rec);
     } else {

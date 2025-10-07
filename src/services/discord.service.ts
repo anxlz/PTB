@@ -478,6 +478,20 @@ export class DiscordService {
             this.autoRecordEnabled = false;
             await interaction.reply({ content: "⏸️ Automatic match recording is now **disabled**. Images will not be processed automatically. Use `/recordimage` to manually record matches.", ephemeral: true });
           }
+        } else if (name === "mergeduplicates") {
+          await interaction.deferReply({ ephemeral: true });
+          const beforeCount = this.points.getLeaderboard().length;
+          const totalRecords = this.points.mergeDuplicates();
+          const afterCount = this.points.getLeaderboard().length;
+          const merged = beforeCount - afterCount;
+          
+          if (merged > 0) {
+            await interaction.editReply({ content: `✅ Merged duplicate records! Reduced from ${beforeCount} to ${afterCount} players (${merged} duplicates merged).` });
+            this.cachePlayers = this.points.getLeaderboard();
+            await this.postOrUpdateLeaderboard();
+          } else {
+            await interaction.editReply({ content: "✅ No duplicate records found. All player records are unique!" });
+          }
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -652,6 +666,10 @@ export class DiscordService {
               ]
             }
           ],
+        },
+        {
+          name: "mergeduplicates",
+          description: "Merge duplicate player records (combines points and history)",
         },
       ];
       await rest.put(Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""), { body: commands });
