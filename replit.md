@@ -1,7 +1,7 @@
 # Discord Bot - Team Score Tracker
 
 ## Overview
-This is a Discord bot built with NestJS and TypeScript that automatically tracks game match scores from screenshots. The bot uses Google Cloud Vision for OCR text extraction and Google Gemini (free tier) for intelligent scoreboard parsing and point assignment.
+This is a Discord bot built with NestJS and TypeScript that automatically tracks game match scores from screenshots. The bot uses Tesseract.js for free OCR text extraction and Google Gemini (free tier) for intelligent scoreboard parsing and point assignment.
 
 ## Purpose
 - Automatically extracts player stats from game scoreboard screenshots
@@ -19,6 +19,10 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 ## Recent Changes (October 7, 2025)
 
 ### Latest Updates (Session 3)
+- **Replaced Google Cloud Vision with Tesseract.js**: Switched to completely free OCR
+  - Google Cloud Vision required billing to be enabled
+  - Tesseract.js is open-source, works on Replit, no API key needed
+  - Fully offline OCR processing with no costs
 - **Using Gemini Free Tier**: Confirmed using Google Gemini API with free tier (15 requests/min, 1M tokens/day)
   - Gemini integration works natively on Replit
   - Optimized for JSON structured output with gemini-2.5-flash model
@@ -71,7 +75,7 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 ### Tech Stack
 - **Framework**: NestJS with TypeScript
 - **Discord**: discord.js v14
-- **AI/ML**: Google Gemini API (gemini-2.5-flash, free tier), Google Cloud Vision API
+- **AI/ML**: Google Gemini API (gemini-2.5-flash, free tier), Tesseract.js (free OCR)
 - **Rendering**: Canvas API for leaderboard images with Discord avatars
 - **Runtime**: Node.js 20 with ts-node
 
@@ -86,7 +90,7 @@ src/
 │   └── points.json    # Player points data
 ├── services/          # Core services
 │   ├── discord.service.ts      # Main bot logic
-│   ├── google-vision.service.ts # OCR text extraction
+│   ├── tesseract.service.ts    # OCR text extraction with Tesseract.js
 │   ├── gemini.service.ts       # AI scoreboard parsing with Gemini
 │   ├── points.service.ts       # Point management
 │   ├── render.service.ts       # Leaderboard image rendering with avatars
@@ -105,7 +109,7 @@ assets/
 
 #### 1. Automatic Score Tracking
 - Monitors RESULTS_CHANNEL_ID for screenshot uploads
-- Uses Google Cloud Vision OCR to extract text from images
+- Uses Tesseract.js OCR to extract text from images
 - Uses Gemini AI to parse scoreboard data and validate format
 - Automatically assigns points (-15 to +15) based on player performance
 - Updates leaderboard and logs results
@@ -136,7 +140,6 @@ assets/
 - `LOG_CHANNEL_ID` - Channel for bot logs
 - `OWNER_ID` - Discord user ID of bot owner
 - `GEMINI_API_KEY` - Google Gemini API key (free tier available)
-- `GOOGLE_APPLICATION_CREDENTIALS` - Path to Google Cloud credentials JSON
 
 ### Optional Configuration
 - `UPDATE_INTERVAL_SECONDS` - Leaderboard update interval (default: 60)
@@ -144,7 +147,7 @@ assets/
 ## How It Works
 
 1. **Image Upload**: User posts a game scoreboard screenshot in the results channel
-2. **OCR Processing**: Google Cloud Vision extracts text from the image
+2. **OCR Processing**: Tesseract.js extracts text from the image (completely free)
 3. **AI Parsing**: Gemini AI analyzes the text and extracts player stats (name, kills, deaths, assists, rating, obj_time)
 4. **Point Assignment**: Gemini assigns points based on performance (-15 to +15), considering K/D ratio, objective time, and rating
 5. **Storage**: Points are added to the player's total in points.json
@@ -170,16 +173,20 @@ This executes: `ts-node -r tsconfig-paths/register src/main.ts`
 
 ### Dependencies
 - Canvas rendering requires system libraries (installed via Nix)
-- Google Cloud Vision v4.x for OCR
+- Tesseract.js for free OCR (no API key needed)
 - Google Gemini API (@google/genai) for AI features
 - Discord.js v14 with proper type guards
 
-### Gemini API Setup
-The bot uses Google Gemini's free tier:
-1. Get a free API key from https://ai.google.dev/
-2. Free tier includes: 15 requests/minute, 1 million tokens/day
-3. Set GEMINI_API_KEY environment variable
-4. The bot will automatically use Gemini for scoreboard parsing
+### Setup
+1. **Gemini API** (free tier):
+   - Get a free API key from https://ai.google.dev/
+   - Free tier includes: 15 requests/minute, 1 million tokens/day
+   - Set GEMINI_API_KEY environment variable
+   
+2. **Tesseract.js OCR** (completely free):
+   - No setup required, works automatically
+   - Open-source OCR library, no API keys needed
+   - Processes images locally on the server
 
 ## User Preferences
 None specified yet.
