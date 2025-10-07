@@ -5,6 +5,7 @@ import path from "path";
 interface BotConfig {
   logChannelId?: string;
   resultsChannelId?: string;
+  resultsChannelIds?: string[];
   managerRoleId?: string;
 }
 
@@ -46,6 +47,15 @@ export class ConfigService {
     return this.read().resultsChannelId || process.env.RESULTS_CHANNEL_ID;
   }
 
+  getResultsChannelIds(): string[] {
+    const config = this.read();
+    if (config.resultsChannelIds && config.resultsChannelIds.length > 0) {
+      return config.resultsChannelIds;
+    }
+    const singleChannel = this.getResultsChannelId();
+    return singleChannel ? [singleChannel] : [];
+  }
+
   getManagerRoleId(): string | undefined {
     return this.read().managerRoleId;
   }
@@ -62,6 +72,13 @@ export class ConfigService {
     config.resultsChannelId = channelId;
     this.write(config);
     this.logger.log(`Results channel ID updated: ${channelId}`);
+  }
+
+  setResultsChannelIds(channelIds: string[]) {
+    const config = this.read();
+    config.resultsChannelIds = channelIds;
+    this.write(config);
+    this.logger.log(`Results channel IDs updated: ${channelIds.join(', ')}`);
   }
 
   setManagerRoleId(roleId: string) {
