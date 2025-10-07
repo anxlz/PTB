@@ -62,6 +62,17 @@ export class DiscordService {
 
     this.client.once("ready", async () => {
       this.logger.log(`Discord ready: ${this.client.user?.tag}`);
+      
+      // Set bot status to streaming
+      this.client.user?.setPresence({
+        activities: [{
+          name: 'Match Scores',
+          type: 1, // 1 = Streaming
+          url: 'https://twitch.tv/discord'
+        }],
+        status: 'online'
+      });
+      
       // ensure initial leaderboard post
       this.ensureLeaderboardMessage();
     });
@@ -250,7 +261,18 @@ export class DiscordService {
       if (!this.logChannelId) return;
       const ch = await this.client.channels.fetch(this.logChannelId);
       if (!ch || !("send" in ch)) return;
-      await (ch as any).send({ content: `Invalid scoreboard detected — reason: ${reason}\nImage: ${imageUrl}` });
+      
+      const embed = new EmbedBuilder()
+        .setTitle("❌ Invalid Scoreboard")
+        .setDescription(`Source message: ${msg.url}`)
+        .addFields(
+          { name: "Reason", value: reason, inline: false },
+          { name: "Image URL", value: imageUrl, inline: false }
+        )
+        .setColor(0xFF0000)
+        .setTimestamp();
+      
+      await (ch as any).send({ embeds: [embed] });
     } catch (err) {
       this.logger.error("logInvalid send fail", err);
     }

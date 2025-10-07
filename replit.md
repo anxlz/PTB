@@ -17,12 +17,27 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 - System dependencies installed for canvas rendering
 
 ## Recent Changes (October 7, 2025)
+
+### Latest Updates
+- **Replaced OpenAI with Gemini**: Migrated from OpenAI API to Google Gemini (gemini-2.5-flash) for AI features
+  - Created new GeminiService replacing OpenAIService
+  - Updated scoreboard extraction and point decision logic to use Gemini
+  - Removed OpenAI dependencies and added @google/genai package
+  - Updated all prompts to work with Gemini's API format
+- **Added Discord Avatar Display**: Leaderboard now shows Discord user avatars
+  - Fetches and displays user avatars in leaderboard images
+  - Falls back to placeholder circles when avatar unavailable
+  - Maintains gold/silver/bronze frames for top 3 ranks
+- **Enhanced recordscoreboard Command**: Updated to accept comprehensive player stats
+  - Now accepts: player_name, kills, deaths, assists, negative (0/1), obj_time, rating
+  - Gemini prompt considers K/D ratio, objective time, and rating for point decisions
+  
+### Earlier Changes
 - Fixed package.json: Updated Google Cloud Vision from v3.2.0 to v4.3.3
-- Added missing dependencies: openai, reflect-metadata, rxjs
+- Added missing dependencies: reflect-metadata, rxjs
 - Moved NestJS packages from devDependencies to dependencies
 - Removed "type": "module" to match CommonJS configuration
 - Fixed TypeScript issues: Added missing constants (IMAGE_WIDTH, IMAGE_HEIGHT, FONT_FAMILY)
-- Added OpenAI configuration constants (OPENAI_API_URL, OPENAI_MODEL)
 - Fixed Discord.js type guards: Added isChatInputCommand() check for proper interaction handling
 - Installed system dependencies for canvas: libuuid, cairo, pango, libpng, libjpeg, giflib, pixman
 - Created .gitignore for Node.js project
@@ -33,8 +48,8 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 ### Tech Stack
 - **Framework**: NestJS with TypeScript
 - **Discord**: discord.js v14
-- **AI/ML**: OpenAI API (gpt-4o-mini), Google Cloud Vision API
-- **Rendering**: Canvas API for leaderboard images
+- **AI/ML**: Google Gemini API (gemini-2.5-flash), Google Cloud Vision API
+- **Rendering**: Canvas API for leaderboard images with Discord avatars
 - **Runtime**: Node.js 20 with ts-node
 
 ### Directory Structure
@@ -49,9 +64,9 @@ src/
 ├── services/          # Core services
 │   ├── discord.service.ts      # Main bot logic
 │   ├── google-vision.service.ts # OCR text extraction
-│   ├── openai.service.ts       # AI scoreboard parsing
+│   ├── gemini.service.ts       # AI scoreboard parsing with Gemini
 │   ├── points.service.ts       # Point management
-│   ├── render.service.ts       # Leaderboard image rendering
+│   ├── render.service.ts       # Leaderboard image rendering with avatars
 │   └── logs.service.ts         # Logging utility
 ├── tasks/             # Background tasks
 │   └── leaderboard-updater.task.ts # Auto-update leaderboard
@@ -68,7 +83,7 @@ assets/
 #### 1. Automatic Score Tracking
 - Monitors RESULTS_CHANNEL_ID for screenshot uploads
 - Uses Google Cloud Vision OCR to extract text from images
-- Uses OpenAI to parse scoreboard data and validate format
+- Uses Gemini AI to parse scoreboard data and validate format
 - Automatically assigns points (-15 to +15) based on player performance
 - Updates leaderboard and logs results
 
@@ -85,16 +100,19 @@ assets/
 - Paginated display (10 players per page)
 - Auto-updates every 60 seconds
 - Interactive navigation with ◀ ▶ buttons
-- Custom rendered images using Canvas
+- Custom rendered images using Canvas with Discord avatars
+- Shows user avatars when linked via /setign command
 
 ## Environment Variables
 
 ### Required Secrets (Already Configured)
 - `DISCORD_TOKEN` - Discord bot authentication token
 - `BOT_CLIENT_ID` - Discord bot application ID
+- `DISCORD_GUILD_ID` - Discord server/guild ID
 - `RESULTS_CHANNEL_ID` - Channel for match results
 - `LOG_CHANNEL_ID` - Channel for bot logs
-- `OPENAI_API_KEY` - OpenAI API key
+- `OWNER_ID` - Discord user ID of bot owner
+- `GEMINI_API_KEY` - Google Gemini API key
 - `GOOGLE_APPLICATION_CREDENTIALS` - Path to Google Cloud credentials JSON
 
 ### Optional Configuration
@@ -104,11 +122,11 @@ assets/
 
 1. **Image Upload**: User posts a game scoreboard screenshot in the results channel
 2. **OCR Processing**: Google Cloud Vision extracts text from the image
-3. **AI Parsing**: OpenAI analyzes the text and extracts player stats (name, kills, deaths, assists)
-4. **Point Assignment**: OpenAI assigns points based on performance (-15 to +15)
+3. **AI Parsing**: Gemini AI analyzes the text and extracts player stats (name, kills, deaths, assists, rating, obj_time)
+4. **Point Assignment**: Gemini assigns points based on performance (-15 to +15), considering K/D ratio, objective time, and rating
 5. **Storage**: Points are added to the player's total in points.json
 6. **Logging**: Match details are logged to the log channel
-7. **Update**: Leaderboard is automatically updated and displayed
+7. **Update**: Leaderboard is automatically updated and displayed with player avatars
 
 ## Running the Bot
 
@@ -129,8 +147,8 @@ This executes: `ts-node -r tsconfig-paths/register src/main.ts`
 
 ### Dependencies
 - Canvas rendering requires system libraries (installed via Nix)
-- Google Cloud Vision v4.x (not v3.x as originally specified)
-- OpenAI SDK for AI features
+- Google Cloud Vision v4.x for OCR
+- Google GenAI SDK (@google/genai) for Gemini AI features
 - Discord.js v14 with proper type guards
 
 ## User Preferences
