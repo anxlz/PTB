@@ -451,12 +451,15 @@ export class DiscordService {
             const tags = [p1.id, p2.id, p3.id, p4.id, p5.id];
             for (let i = 0; i < 5 && i < players.length; i++) {
               const discordId = tags[i];
-              const playerRec = this.points.findByDiscordId(discordId);
+              let playerRec = this.points.findByDiscordId(discordId);
               if (playerRec) {
                 players[i].player_name = playerRec.ign;
               } else {
+                // Create a linked player record for this Discord ID
                 const user = await this.client.users.fetch(discordId);
-                players[i].player_name = user.displayName || user.username;
+                const displayName = user.displayName || user.username;
+                playerRec = this.points.setIGN(discordId, displayName);
+                players[i].player_name = playerRec.ign;
               }
             }
             
