@@ -18,16 +18,36 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 
 ## Recent Changes (October 7, 2025)
 
-### Latest Updates (Session 4)
+### Latest Updates (Session 5)
+- **Enhanced addpoints/editpoints Commands**: Added optional stat tracking
+  - New optional parameters: kills, obj_time, mvp
+  - Allows manual stat updates alongside point adjustments
+  - Stats are stored in game history with unique IDs
+- **Player Visibility Management**: New commands for controlling player visibility
+  - `/unblacklist <ign>` - Remove player from blacklist
+  - `/hide <ign> <action>` - Hide/unhide player from leaderboard
+  - Hidden and blacklisted players automatically filtered from leaderboard
+  - Visibility controls integrated with existing player management
+- **Game Record Editing**: Ability to edit historical match records
+  - `/editgame <game_id> <ign>` - Modify game record by unique ID
+  - Can update kills, deaths, assists, obj_time, and MVP status
+  - Every game record now has unique timestamp-based ID
+  - Enables correction of data entry errors
+- **Enhanced Data Structure**: Improved player record system
+  - Added `blacklisted` and `hidden` flags to PlayerRecord
+  - Unique game IDs generated for all match records (format: `game_<timestamp>_<random>`)
+  - Better history tracking with persistent game identifiers
+
+### Earlier Updates (Session 4)
 - **Replaced Gemini with Groq AI**: Switched from Google Gemini to Groq AI for faster inference
   - Using llama-3.3-70b-versatile model for scoreboard parsing and point decisions
   - Groq provides ultra-fast inference speeds (hundreds of tokens/second)
   - Integrated groq-sdk package for Node.js
   - All AI functionality (OCR parsing and point assignment) now uses Groq
-- **Added Leaderboard Sort Menu**: Interactive sorting options for leaderboard display
-  - Sort by: Points, K/D, Kills, Obj Time, MVP
-  - Buttons change color to indicate active sort mode (Primary = active, Secondary = inactive)
-  - Sort selection persists until changed by user
+- **Added Leaderboard Sort Dropdown**: Interactive sorting options with emojis
+  - Replaced button-based sorting with dropdown menu for cleaner UX
+  - Sort by: Points 🏆, K/D ⚔️, Kills 🎯, Obj Time ⏱️, MVP 👑
+  - Dropdown selection updates leaderboard display
   - Leaderboard title shows current sort mode
 
 ### Earlier Updates (Session 3)
@@ -127,12 +147,19 @@ assets/
 - Updates leaderboard and logs results
 
 #### 2. Slash Commands
-- `/leaderboard` - Display current leaderboard as an image
+- `/leaderboard [sort_by]` - Display current leaderboard as an image (sort by: points, kd, kills, objective_time, assists, mvp)
 - `/setign <ign>` - Link Discord account to in-game name
-- `/addpoints <ign> <points>` - Add points to a player
-- `/editpoints <ign> <points>` - Set exact points for a player
+- `/addpoints <ign> <points> [kills] [obj_time] [mvp]` - Add points to a player with optional stats
+- `/editpoints <ign> <points> [kills] [obj_time] [mvp]` - Set exact points for a player with optional stats
 - `/removepoints <ign>` - Remove player from leaderboard
-- `/recordscoreboard <data>` - Manually record scoreboard (JSON format)
+- `/unblacklist <ign>` - Remove a player from the blacklist
+- `/hide <ign> <action>` - Hide or unhide a player from leaderboard
+- `/editgame <game_id> <ign> [kills] [deaths] [assists] [obj_time] [mvp]` - Edit a specific game record by ID
+- `/profile [player]` - Show player profile card
+- `/recmanual <match_result> <player_stats...>` - Manually record match scoreboard with player stats
+- `/recordimage <image> <player_tags...>` - Record match from image with player tagging
+- `/blacklist <ign> <action>` - Manage player blacklist (add/remove/hide)
+- `/resetleaderboard <category>` - Reset leaderboard by category
 
 #### 3. Leaderboard System
 - Persistent JSON storage for player points
