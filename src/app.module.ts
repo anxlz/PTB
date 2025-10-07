@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { DiscordService } from "./services/discord.service";
 import { TesseractService } from "./services/tesseract.service";
-import { GeminiService } from "./services/gemini.service";
+import { GroqService } from "./services/groq.service";
 import { PointsService } from "./services/points.service";
 import { RenderService } from "./services/render.service";
 import { LogsService } from "./services/logs.service";
@@ -11,7 +11,7 @@ import { LeaderboardUpdater } from "./tasks/leaderboard-updater.task";
   providers: [
     DiscordService,
     TesseractService,
-    GeminiService,
+    GroqService,
     PointsService,
     RenderService,
     LogsService,
