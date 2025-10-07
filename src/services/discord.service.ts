@@ -15,7 +15,7 @@ import {
 } from "discord.js";
 import dotenv from "dotenv";
 import { GoogleVisionService } from "./google-vision.service";
-import { OllamaService } from "./ollama.service";
+import { GeminiService } from "./gemini.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
 import { LogsService } from "./logs.service";
@@ -28,7 +28,7 @@ export class DiscordService {
   private logger = new Logger(DiscordService.name);
   client: Client;
   teamUpVision: GoogleVisionService;
-  ollama: OllamaService;
+  gemini: GeminiService;
   points: PointsService;
   renderer: RenderService;
   logs: LogsService;
@@ -47,7 +47,7 @@ export class DiscordService {
     });
 
     this.teamUpVision = new GoogleVisionService();
-    this.ollama = new OllamaService();
+    this.gemini = new GeminiService();
     this.points = new PointsService();
     this.renderer = new RenderService();
     this.logs = new LogsService();
@@ -85,20 +85,20 @@ export class DiscordService {
           await this.logInvalid(msg, url, "No OCR text found");
           return;
         }
-        // check with Ollama if it's a scoreboard and extract players
-        const players = await this.ollama.extractScoreboard(ocrText);
+        // check with Gemini if it's a scoreboard and extract players
+        const players = await this.gemini.extractScoreboard(ocrText);
         if (!players || players.length === 0) {
-          await this.logInvalid(msg, url, "Ollama could not extract scoreboard JSON");
+          await this.logInvalid(msg, url, "Gemini could not extract scoreboard JSON");
           return;
         }
         // normalize negative/positive
         for (const p of players) {
           p.negative = (typeof p.kills === "number" && typeof p.deaths === "number" && p.kills < p.deaths) ? 1 : 0;
         }
-        // decide points via Ollama
-        const pointsDecisions = await this.ollama.decidePointsForPlayers(players);
+        // decide points via Gemini
+        const pointsDecisions = await this.gemini.decidePointsForPlayers(players);
         if (!pointsDecisions) {
-          await this.logInvalid(msg, url, "Ollama could not decide points");
+          await this.logInvalid(msg, url, "Gemini could not decide points");
           return;
         }
         // apply points and log
@@ -205,7 +205,7 @@ export class DiscordService {
           }
           
           try {
-            const pointsDecisions = await this.ollama.decidePointsForPlayers(players);
+            const pointsDecisions = await this.gemini.decidePointsForPlayers(players);
             const applied = [];
             for (const pd of pointsDecisions) {
               const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id, raw: players });
