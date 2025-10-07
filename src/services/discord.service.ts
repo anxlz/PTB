@@ -742,16 +742,30 @@ export class DiscordService {
         } else if (name === "sendresult") {
           await interaction.deferReply({ ephemeral: true });
 
-          const imageAttachment = interaction.options.getAttachment(
-            "image",
-            true,
-          );
-
           try {
-            // Process OCR
-            const ocrText = await this.ocr.extractTextFromImageUrl(
-              imageAttachment.url,
-            );
+            // Collect all images and titles
+            const imageData = [];
+            for (let i = 1; i <= 4; i++) {
+              const image = interaction.options.getAttachment(`image${i}`, i === 1);
+              const title = interaction.options.getString(`title${i}`, false);
+              
+              if (image) {
+                imageData.push({
+                  url: image.url,
+                  title: title || null,
+                });
+              }
+            }
+
+            if (imageData.length === 0) {
+              await interaction.editReply({
+                content: "❌ No images provided.",
+              });
+              return;
+            }
+
+            // Process OCR on first image for match logging
+            const ocrText = await this.ocr.extractTextFromImageUrl(imageData[0].url);
             if (!ocrText || ocrText.trim().length < 10) {
               await interaction.editReply({
                 content: "❌ Could not extract text from image.",
@@ -763,8 +777,7 @@ export class DiscordService {
             const players = await this.groq.extractScoreboard(ocrText);
             if (!players || players.length === 0) {
               await interaction.editReply({
-                content:
-                  "❌ Could not extract valid scoreboard data from image.",
+                content: "❌ Could not extract valid scoreboard data from image.",
               });
               return;
             }
@@ -780,8 +793,7 @@ export class DiscordService {
             }
 
             // Decide points via Groq AI
-            const pointsDecisions =
-              await this.groq.decidePointsForPlayers(players);
+            const pointsDecisions = await this.groq.decidePointsForPlayers(players);
             if (!pointsDecisions) {
               await interaction.editReply({
                 content: "❌ Could not calculate points.",
@@ -789,11 +801,12 @@ export class DiscordService {
               return;
             }
 
-            // Store pending result data
+            // Store pending result data with all images
             const resultId = Date.now().toString();
             this.pendingResults.set(resultId, {
               players,
-              imageUrl: imageAttachment.url,
+              imageUrl: imageData[0].url,
+              imageData: imageData,
               interactionId: interaction.id,
             });
 
@@ -801,8 +814,7 @@ export class DiscordService {
             const resultsChannels = this.config.getResultsChannelIds();
             if (resultsChannels.length === 0) {
               await interaction.editReply({
-                content:
-                  "❌ No results channels configured. Use `/setresultschannels` first.",
+                content: "❌ No results channels configured. Use `/setresultschannels` first.",
               });
               return;
             }
@@ -847,8 +859,7 @@ export class DiscordService {
             );
 
             await interaction.editReply({
-              content:
-                "✅ Match processed! Select a results channel to send the scoreboard:",
+              content: `✅ ${imageData.length} image(s) processed! Select a results channel to send the scoreboard:`,
               components: [row],
             });
           } catch (err: any) {
