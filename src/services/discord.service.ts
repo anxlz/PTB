@@ -63,17 +63,7 @@ export class DiscordService {
     this.client.once("ready", async () => {
       this.logger.log(`Discord ready: ${this.client.user?.tag}`);
       
-      // Set bot status to streaming
-      this.client.user?.setPresence({
-        activities: [{
-          name: 'Match Scores',
-          type: 1, // 1 = Streaming
-          url: 'https://twitch.tv/discord'
-        }],
-        status: 'online'
-      });
-      
-      // ensure initial leaderboard post
+      // ensure initial leaderboard post (will update status after loading players)
       this.ensureLeaderboardMessage();
     });
 
@@ -418,13 +408,53 @@ export class DiscordService {
         const msg = await (ch as any).messages.fetch(this.leaderboardMessageId);
         if (msg) {
           await msg.edit({ embeds: [embed], files: [attachment], components: [row] });
+          await this.updateBotStatus();
           return;
         }
       }
       const sent = await (ch as any).send({ embeds: [embed], files: [attachment], components: [row] });
       this.leaderboardMessageId = sent.id;
+      await this.updateBotStatus();
     } catch (err) {
       this.logger.error("postOrUpdateLeaderboard error", err);
+    }
+  }
+
+  async updateBotStatus() {
+    try {
+      const top3 = this.cachePlayers.slice(0, 3);
+      if (top3.length === 0) {
+        this.client.user?.setPresence({
+          activities: [{
+            name: 'No players yet',
+            type: 1,
+            url: 'https://twitch.tv/discord'
+          }],
+          status: 'online'
+        });
+        return;
+      }
+
+      // Format top 3 players for status
+      const statusText = top3.map((p, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
+        const name = p.ign || 'Unknown';
+        const pts = p.points || 0;
+        return `${medal} ${name}: ${pts}`;
+      }).join(' | ');
+
+      this.client.user?.setPresence({
+        activities: [{
+          name: statusText,
+          type: 1,
+          url: 'https://twitch.tv/discord'
+        }],
+        status: 'online'
+      });
+      
+      this.logger.log(`Bot status updated: ${statusText}`);
+    } catch (err) {
+      this.logger.error("updateBotStatus error", err);
     }
   }
 }
