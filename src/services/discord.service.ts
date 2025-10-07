@@ -439,24 +439,6 @@ export class DiscordService {
           
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
-        } else if (name === "unblacklist") {
-          const ign = interaction.options.getString("ign", true);
-          this.points.unblacklistPlayer(ign);
-          await interaction.reply({ content: `Removed **${ign}** from blacklist.`, ephemeral: true });
-        } else if (name === "hide") {
-          const ign = interaction.options.getString("ign", true);
-          const action = interaction.options.getString("action", true);
-          
-          if (action === "hide") {
-            this.points.hidePlayer(ign, true);
-            await interaction.reply({ content: `Hidden **${ign}** from leaderboard.`, ephemeral: true });
-          } else if (action === "unhide") {
-            this.points.hidePlayer(ign, false);
-            await interaction.reply({ content: `Unhidden **${ign}** from leaderboard.`, ephemeral: true });
-          }
-          
-          this.cachePlayers = this.points.getLeaderboard();
-          await this.postOrUpdateLeaderboard();
         } else if (name === "editgame") {
           const gameId = interaction.options.getString("game_id", true);
           const ign = interaction.options.getString("ign", true);
@@ -623,30 +605,6 @@ export class DiscordService {
                 { name: "K/D", value: "kd" },
                 { name: "Objective Time", value: "objective_time" },
                 { name: "MVP Count", value: "mvp" }
-              ]
-            }
-          ],
-        },
-        {
-          name: "unblacklist",
-          description: "Remove a player from the blacklist",
-          options: [
-            { name: "ign", description: "Player IGN", type: 3, required: true }
-          ],
-        },
-        {
-          name: "hide",
-          description: "Hide/unhide a player from leaderboard",
-          options: [
-            { name: "ign", description: "Player IGN", type: 3, required: true },
-            {
-              name: "action",
-              description: "Hide or unhide",
-              type: 3,
-              required: true,
-              choices: [
-                { name: "Hide from leaderboard", value: "hide" },
-                { name: "Unhide from leaderboard", value: "unhide" }
               ]
             }
           ],
