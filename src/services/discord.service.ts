@@ -128,30 +128,6 @@ export class DiscordService {
         // Process OCR FIRST before deleting the message (to keep the image URL valid)
         const ocrText = await this.ocr.extractTextFromImageUrl(url);
 
-        // Now delete original message and resend in embed format with timestamp
-        let resentMsg: Message | null = null;
-        try {
-          const author = msg.author;
-          const originalContent = msg.content || "";
-
-          const embed = new EmbedBuilder()
-            .setDescription(originalContent || "Match Screenshot")
-            .setImage(url)
-            .setColor(0x5865f2)
-            .setFooter({
-              text: `Posted on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`,
-            })
-            .setTimestamp();
-
-          resentMsg = await (msg.channel as any).send({ embeds: [embed] });
-          await msg.delete();
-
-          // Update msg reference to the new message for further processing
-          msg = resentMsg as Message;
-        } catch (err) {
-          this.logger.error("Failed to delete and resend message", err);
-        }
-
         // Continue with OCR processing
         if (!ocrText || ocrText.trim().length < 10) {
           await this.logInvalid(msg, url, "No OCR text found");
@@ -186,6 +162,26 @@ export class DiscordService {
 
         // log match with tagging buttons (don't apply points yet)
         await this.logMatchWithTagging(msg, url, players, applied);
+
+        // NOW delete original message and resend in embed format with timestamp
+        // This happens AFTER match results are sent to log channel
+        try {
+          const originalContent = msg.content || "";
+
+          const embed = new EmbedBuilder()
+            .setDescription(originalContent || "Match Screenshot")
+            .setImage(url)
+            .setColor(0x5865f2)
+            .setFooter({
+              text: `Posted on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`,
+            })
+            .setTimestamp();
+
+          await (msg.channel as any).send({ embeds: [embed] });
+          await msg.delete();
+        } catch (err) {
+          this.logger.error("Failed to delete and resend message", err);
+        }
       } catch (err) {
         this.logger.error("messageCreate handler error", err);
       }
