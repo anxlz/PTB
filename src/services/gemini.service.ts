@@ -77,17 +77,32 @@ Example:
   }
 
   async decidePointsForPlayers(playersJson: any[]): Promise<Array<{ player_name: string; points: number }> | null> {
-    const prompt = `You are analyzing an in-game scoreboard. Given player stats, decide a points reward for each player between -15 (worst) and +15 (best).
+    const prompt = `You are analyzing a CODM (Call of Duty Mobile) scoreboard. Given player stats, decide a points reward for each player between -15 (worst) and +15 (best).
 
-Consider:
+SCORING LOGIC (in order of importance):
+1. FRAG NUMBER/RANK: Position in scoreboard (1st = highest points, 5th = lowest)
+2. KILLS vs DEATHS: Whether kills are greater than deaths
+3. K/D/A RATIO: (Kills + Assists) / Deaths ratio
+4. OBJECTIVE TIME: Time spent on objective (higher is better)
+
+Consider these fields:
+- player_name (string)
 - kills (integer)
 - deaths (integer) 
 - assists (integer)
-- negative/positive (0 if positive K/D, 1 if negative K/D - kills less than deaths)
-- obj_time (objective time in mm:ss, optional)
-- rating (float, optional)
+- negative (0 if kills >= deaths, 1 if kills < deaths)
+- obj_time (objective time in seconds or mm:ss format, optional)
 
-Return an exact JSON array of objects: [{"player_name":"", "points": <int>} ...] with same order.
+POINT DISTRIBUTION:
+- 1st player: +10 to +15 points (best performer)
+- 2nd player: +5 to +10 points
+- 3rd player: 0 to +5 points
+- 4th player: -5 to 0 points
+- 5th player: -10 to -5 points (worst performer)
+
+Adjust within these ranges based on K/D ratio and objective time.
+
+Return an exact JSON array of objects: [{"player_name":"", "points": <int>} ...] with same order as input.
 
 Players:
 ${JSON.stringify(playersJson, null, 2)}`;

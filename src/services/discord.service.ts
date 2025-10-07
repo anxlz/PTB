@@ -16,6 +16,7 @@ import {
 import dotenv from "dotenv";
 import { TesseractService } from "./tesseract.service";
 import { GeminiService } from "./gemini.service";
+import { GrokService } from "./grok.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
 import { LogsService } from "./logs.service";
@@ -29,6 +30,7 @@ export class DiscordService {
   client: Client;
   ocr: TesseractService;
   gemini: GeminiService;
+  grok: GrokService;
   points: PointsService;
   renderer: RenderService;
   logs: LogsService;
@@ -39,6 +41,7 @@ export class DiscordService {
   cachePlayers = [];
   usernameCache: Map<string, { name: string, timestamp: number }> = new Map();
   CACHE_DURATION = 300000; // 5 minutes in milliseconds
+  pendingMatches: Map<string, { players: any[], applied: any[], messageUrl: string, imageUrl: string, tags: Map<number, string> }> = new Map();
 
   constructor() {
     this.client = new Client({
@@ -48,6 +51,7 @@ export class DiscordService {
 
     this.ocr = new TesseractService();
     this.gemini = new GeminiService();
+    this.grok = new GrokService();
     this.points = new PointsService();
     this.renderer = new RenderService();
     this.logs = new LogsService();
@@ -79,16 +83,11 @@ export class DiscordService {
         const image = msg.attachments.find((a) => a.contentType?.startsWith("image") || a.url?.match(/\.(png|jpg|jpeg)$/i));
         if (!image) return;
         const url = image.url;
-        // OCR
-        const ocrText = await this.ocr.extractTextFromImageUrl(url);
-        if (!ocrText || ocrText.trim().length < 10) {
-          await this.logInvalid(msg, url, "No OCR text found");
-          return;
-        }
-        // check with Gemini if it's a scoreboard and extract players
-        const players = await this.gemini.extractScoreboard(ocrText);
+        
+        // Use Grok API for image analysis instead of OCR + Gemini
+        const players = await this.grok.analyzeScoreboardImage(url);
         if (!players || players.length === 0) {
-          await this.logInvalid(msg, url, "Gemini could not extract scoreboard JSON");
+          await this.logInvalid(msg, url, "Grok could not extract scoreboard data from image");
           return;
         }
         // normalize negative/positive
@@ -101,21 +100,14 @@ export class DiscordService {
           await this.logInvalid(msg, url, "Gemini could not decide points");
           return;
         }
-        // apply points and log
+        // prepare points but don't apply yet - wait for tagging
         const applied = [];
         for (const pd of pointsDecisions) {
-          const ign = pd.player_name;
-          const pts = Number(pd.points) || 0;
-          const rec = this.points.addPointsByIGN(ign, pts, { source: "auto", raw: players });
-          applied.push({ ign, pts, total: rec.points });
+          applied.push({ ign: pd.player_name, pts: Number(pd.points) || 0 });
         }
 
-        // log successful match
-        await this.logMatch(msg, url, players, applied);
-
-        // update cache & message
-        this.cachePlayers = this.points.getLeaderboard();
-        await this.postOrUpdateLeaderboard();
+        // log match with tagging buttons (don't apply points yet)
+        await this.logMatchWithTagging(msg, url, players, applied);
       } catch (err) {
         this.logger.error("messageCreate handler error", err);
       }
@@ -125,15 +117,83 @@ export class DiscordService {
     this.client.on("interactionCreate", async (interaction: Interaction) => {
       try {
         if (interaction.isButton()) {
-          await interaction.deferUpdate();
           const id = interaction.customId;
-          if (id === "prev_page") this.currentPage = Math.max(1, this.currentPage - 1);
-          else if (id === "next_page") {
-            const total = Math.max(1, Math.ceil(this.cachePlayers.length / 10));
-            this.currentPage = Math.min(total, this.currentPage + 1);
+          
+          // Handle leaderboard pagination
+          if (id === "prev_page" || id === "next_page") {
+            await interaction.deferUpdate();
+            if (id === "prev_page") this.currentPage = Math.max(1, this.currentPage - 1);
+            else if (id === "next_page") {
+              const total = Math.max(1, Math.ceil(this.cachePlayers.length / 10));
+              this.currentPage = Math.min(total, this.currentPage + 1);
+            }
+            await this.postOrUpdateLeaderboard();
+            return;
           }
-          await this.postOrUpdateLeaderboard();
+          
+          // Handle player tagging buttons (tag_1, tag_2, etc.)
+          if (id.startsWith("tag_")) {
+            const [_, rankStr, matchId] = id.split("_");
+            const rank = parseInt(rankStr);
+            const pendingMatch = this.pendingMatches.get(matchId);
+            
+            if (!pendingMatch) {
+              await interaction.reply({ content: "Match data expired or already processed.", ephemeral: true });
+              return;
+            }
+            
+            // Get all players from leaderboard for selection
+            const allPlayers = this.points.getLeaderboard();
+            const options = allPlayers.slice(0, 25).map(p => ({
+              label: p.ign,
+              value: p.ign,
+              description: `${p.points} pts`
+            }));
+            
+            if (options.length === 0) {
+              await interaction.reply({ content: "No players available. Players must use /setign first.", ephemeral: true });
+              return;
+            }
+            
+            const { StringSelectMenuBuilder, ActionRowBuilder } = await import("discord.js");
+            const selectMenu = new StringSelectMenuBuilder()
+              .setCustomId(`select_player_${rank}_${matchId}`)
+              .setPlaceholder(`Select player for rank ${rank}`)
+              .addOptions(options);
+            
+            const row = new ActionRowBuilder<typeof selectMenu>().addComponents(selectMenu);
+            
+            await interaction.reply({ content: `Select player for rank ${rank}:`, components: [row], ephemeral: true });
+            return;
+          }
+          
+          await interaction.deferUpdate();
           return;
+        }
+        
+        // Handle select menu interactions
+        if (interaction.isStringSelectMenu()) {
+          const id = interaction.customId;
+          if (id.startsWith("select_player_")) {
+            const [_, __, rankStr, matchId] = id.split("_");
+            const rank = parseInt(rankStr);
+            const selectedIgn = interaction.values[0];
+            
+            const pendingMatch = this.pendingMatches.get(matchId);
+            if (!pendingMatch) {
+              await interaction.reply({ content: "Match data expired.", ephemeral: true });
+              return;
+            }
+            
+            pendingMatch.tags.set(rank, selectedIgn);
+            await interaction.reply({ content: `Tagged rank ${rank} as **${selectedIgn}**`, ephemeral: true });
+            
+            // Check if all 5 players are tagged
+            if (pendingMatch.tags.size >= 5) {
+              await this.applyTaggedPoints(matchId);
+            }
+            return;
+          }
         }
 
         if (!interaction.isCommand()) return;
@@ -164,7 +224,7 @@ export class DiscordService {
           await interaction.reply({ content: `Removed ${ign} from leaderboard.`, ephemeral: true });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
-        } else if (name === "recordscoreboard") {
+        } else if (name === "recmanual") {
           const matchResult = interaction.options.getString("match_result", true);
           
           // Build player array from tag and stats fields (all 6 players with full stats)
@@ -175,18 +235,18 @@ export class DiscordService {
             
             if (!tag || !statsStr) continue; // Skip if player data not provided
             
-            // Parse stats string: neg(0/1),obj(sec),kills,deaths,assists (e.g., "1,30,10,5,3")
+            // Parse stats string: kills,deaths,assists,obj_time_sec (e.g., "10,5,3,45")
             const parts = statsStr.split(',').map(s => s.trim());
-            if (parts.length !== 5) {
-              await interaction.reply({ content: `Invalid stats format for player ${i}. Expected: neg,obj,kills,deaths,assists (e.g., 1,30,10,5,3)`, ephemeral: true });
+            if (parts.length !== 4) {
+              await interaction.reply({ content: `Invalid stats format for player ${i}. Expected: kills,deaths,assists,obj_time_sec (e.g., 10,5,3,45)`, ephemeral: true });
               return;
             }
             
-            const negative = parseInt(parts[0]) || 0;
-            const obj_time = parseInt(parts[1]) || 0;
-            const kills = parseInt(parts[2]) || 0;
-            const deaths = parseInt(parts[3]) || 0;
-            const assists = parseInt(parts[4]) || 0;
+            const kills = parseInt(parts[0]) || 0;
+            const deaths = parseInt(parts[1]) || 0;
+            const assists = parseInt(parts[2]) || 0;
+            const obj_time = parseInt(parts[3]) || 0;
+            const negative = (kills < deaths) ? 1 : 0;
             
             players.push({
               player_name: tag,
@@ -239,11 +299,100 @@ export class DiscordService {
           await interaction.editReply({ embeds: [embed], files: [attach] });
         } else if (name === "leaderboard") {
           await interaction.deferReply();
+          const sortBy = interaction.options.getString("sort_by", false) || "points";
           this.cachePlayers = this.points.getLeaderboard();
-          const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, 1, this.client);
+          const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, 1, this.client, sortBy);
           const attach = new AttachmentBuilder(buffer, { name: "leaderboard.png" });
-          const embed = new EmbedBuilder().setTitle("🏆 Leaderboard").setColor(0x8943F9).setImage("attachment://leaderboard.png");
+          const embed = new EmbedBuilder().setTitle(`🏆 Leaderboard (${sortBy})`).setColor(0x8943F9).setImage("attachment://leaderboard.png");
           await interaction.editReply({ embeds: [embed], files: [attach] });
+        } else if (name === "recordimage") {
+          await interaction.deferReply();
+          
+          const imageAttachment = interaction.options.getAttachment("image", true);
+          const p1 = interaction.options.getUser("player1", true);
+          const p2 = interaction.options.getUser("player2", true);
+          const p3 = interaction.options.getUser("player3", true);
+          const p4 = interaction.options.getUser("player4", true);
+          const p5 = interaction.options.getUser("player5", true);
+          
+          try {
+            // Use OCR/Grok to extract data
+            const ocrText = await this.ocr.extractTextFromImageUrl(imageAttachment.url);
+            if (!ocrText || ocrText.trim().length < 10) {
+              await interaction.editReply({ content: "Could not extract text from image." });
+              return;
+            }
+            
+            const players = await this.gemini.extractScoreboard(ocrText);
+            if (!players || players.length < 5) {
+              await interaction.editReply({ content: "Could not extract valid scoreboard data from image." });
+              return;
+            }
+            
+            // Tag players manually
+            const tags = [p1.id, p2.id, p3.id, p4.id, p5.id];
+            for (let i = 0; i < 5 && i < players.length; i++) {
+              const discordId = tags[i];
+              const playerRec = this.points.findByDiscordId(discordId);
+              if (playerRec) {
+                players[i].player_name = playerRec.ign;
+              } else {
+                const user = await this.client.users.fetch(discordId);
+                players[i].player_name = user.displayName || user.username;
+              }
+            }
+            
+            // Calculate points
+            const pointsDecisions = await this.gemini.decidePointsForPlayers(players.slice(0, 5));
+            if (!pointsDecisions) {
+              await interaction.editReply({ content: "Could not calculate points." });
+              return;
+            }
+            
+            // Apply points
+            const applied = [];
+            for (const pd of pointsDecisions) {
+              const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { 
+                source: "manual_image", 
+                by: interaction.user.id,
+                raw: players 
+              });
+              applied.push({ ign: pd.player_name, pts: pd.points, total: rec.points });
+            }
+            
+            await interaction.editReply({ content: `Match recorded! Points applied: ${applied.map(a => `${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts}`).join(', ')}` });
+            this.cachePlayers = this.points.getLeaderboard();
+            await this.postOrUpdateLeaderboard();
+          } catch (err: any) {
+            await interaction.editReply({ content: `Error processing image: ${err.message}` });
+          }
+        } else if (name === "blacklist") {
+          const ign = interaction.options.getString("ign", true);
+          const action = interaction.options.getString("action", true);
+          
+          if (action === "add") {
+            await interaction.reply({ content: `Blacklisted **${ign}**. (Feature coming soon)`, ephemeral: true });
+          } else if (action === "remove") {
+            await interaction.reply({ content: `Removed **${ign}** from blacklist. (Feature coming soon)`, ephemeral: true });
+          } else if (action === "hide") {
+            await interaction.reply({ content: `Hidden **${ign}** from leaderboard. (Feature coming soon)`, ephemeral: true });
+          }
+        } else if (name === "resetleaderboard") {
+          const category = interaction.options.getString("category", true);
+          
+          if (category === "all") {
+            // Reset all data
+            const data = this.points.getLeaderboard();
+            for (const player of data) {
+              this.points.setPointsByIGN(player.ign, 0, { source: "reset_all", by: interaction.user.id });
+            }
+            await interaction.reply({ content: "Reset all leaderboard data!", ephemeral: true });
+          } else {
+            await interaction.reply({ content: `Reset ${category} leaderboard. (Feature coming soon)`, ephemeral: true });
+          }
+          
+          this.cachePlayers = this.points.getLeaderboard();
+          await this.postOrUpdateLeaderboard();
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -261,6 +410,22 @@ export class DiscordService {
         {
           name: "leaderboard",
           description: "Show the current leaderboard image",
+          options: [
+            {
+              name: "sort_by",
+              description: "Sort leaderboard by category",
+              type: 3,
+              required: false,
+              choices: [
+                { name: "Points", value: "points" },
+                { name: "K/D Ratio", value: "kd" },
+                { name: "Total Kills", value: "kills" },
+                { name: "Objective Time", value: "objective_time" },
+                { name: "Assists", value: "assists" },
+                { name: "MVP Count", value: "mvp" }
+              ]
+            }
+          ]
         },
         {
           name: "setign",
@@ -294,28 +459,78 @@ export class DiscordService {
           options: [{ name: "player", description: "Player IGN (optional, defaults to you)", type: 3, required: false }],
         },
         {
-          name: "recordscoreboard",
-          description: "Record scoreboard with 6 players (full stats)",
+          name: "recmanual",
+          description: "Manually record match scoreboard with player stats",
           options: [
-            { name: "match_result", description: "Match result (e.g., 3:1)", type: 3, required: true },
+            { name: "match_result", description: "Match result (e.g., Win 3:1)", type: 3, required: true },
             // Player 1
-            { name: "p1_tag", description: "Player 1 tag", type: 3, required: true },
-            { name: "p1_stats", description: "P1 stats: neg(0/1),obj(sec),kills,deaths,assists (e.g., 1,30,10,5,3)", type: 3, required: true },
+            { name: "p1_tag", description: "Player 1 IGN", type: 3, required: true },
+            { name: "p1_stats", description: "Format: kills,deaths,assists,obj_time_sec (e.g., 10,5,3,45)", type: 3, required: true },
             // Player 2
-            { name: "p2_tag", description: "Player 2 tag", type: 3, required: true },
-            { name: "p2_stats", description: "P2 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
+            { name: "p2_tag", description: "Player 2 IGN", type: 3, required: true },
+            { name: "p2_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
             // Player 3
-            { name: "p3_tag", description: "Player 3 tag", type: 3, required: true },
-            { name: "p3_stats", description: "P3 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
+            { name: "p3_tag", description: "Player 3 IGN", type: 3, required: true },
+            { name: "p3_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
             // Player 4
-            { name: "p4_tag", description: "Player 4 tag", type: 3, required: true },
-            { name: "p4_stats", description: "P4 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
+            { name: "p4_tag", description: "Player 4 IGN", type: 3, required: true },
+            { name: "p4_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
             // Player 5
-            { name: "p5_tag", description: "Player 5 tag", type: 3, required: true },
-            { name: "p5_stats", description: "P5 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
-            // Player 6
-            { name: "p6_tag", description: "Player 6 tag", type: 3, required: true },
-            { name: "p6_stats", description: "P6 stats: neg(0/1),obj(sec),kills,deaths,assists", type: 3, required: true },
+            { name: "p5_tag", description: "Player 5 IGN", type: 3, required: true },
+            { name: "p5_stats", description: "Format: kills,deaths,assists,obj_time_sec", type: 3, required: true },
+            // Player 6 (optional)
+            { name: "p6_tag", description: "Player 6 IGN (optional)", type: 3, required: false },
+            { name: "p6_stats", description: "Format: kills,deaths,assists,obj_time_sec (optional)", type: 3, required: false },
+          ],
+        },
+        {
+          name: "recordimage",
+          description: "Record match from image with player tagging",
+          options: [
+            { name: "image", description: "Screenshot of scoreboard", type: 11, required: true },
+            { name: "player1", description: "Tag 1st place player", type: 6, required: true },
+            { name: "player2", description: "Tag 2nd place player", type: 6, required: true },
+            { name: "player3", description: "Tag 3rd place player", type: 6, required: true },
+            { name: "player4", description: "Tag 4th place player", type: 6, required: true },
+            { name: "player5", description: "Tag 5th place player", type: 6, required: true },
+          ],
+        },
+        {
+          name: "blacklist",
+          description: "Manage player visibility and blacklist",
+          options: [
+            { name: "ign", description: "Player IGN", type: 3, required: true },
+            {
+              name: "action",
+              description: "Action to perform",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "Add to blacklist", value: "add" },
+                { name: "Remove from blacklist", value: "remove" },
+                { name: "Hide from leaderboard", value: "hide" }
+              ]
+            }
+          ],
+        },
+        {
+          name: "resetleaderboard",
+          description: "Reset leaderboard by category",
+          options: [
+            {
+              name: "category",
+              description: "Which leaderboard to reset",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "All Data", value: "all" },
+                { name: "Points Only", value: "points" },
+                { name: "Kills", value: "kills" },
+                { name: "K/D", value: "kd" },
+                { name: "Objective Time", value: "objective_time" },
+                { name: "MVP Count", value: "mvp" }
+              ]
+            }
           ],
         },
       ];
@@ -346,6 +561,103 @@ export class DiscordService {
       await (ch as any).send({ embeds: [embed] });
     } catch (err) {
       this.logger.error("logInvalid send fail", err);
+    }
+  }
+
+  async logMatchWithTagging(msg: Message, imageUrl: string, players: any[], applied: any[]) {
+    this.logs.log("Match recorded (pending tagging)", { imageUrl, players, applied });
+    try {
+      if (!this.logChannelId) return;
+      const ch = await this.client.channels.fetch(this.logChannelId);
+      if (!ch || !("send" in ch)) return;
+      
+      // Generate unique match ID
+      const matchId = Date.now().toString();
+      
+      // Store pending match data
+      this.pendingMatches.set(matchId, {
+        players,
+        applied,
+        messageUrl: msg.url,
+        imageUrl,
+        tags: new Map()
+      });
+      
+      const embed = new EmbedBuilder()
+        .setTitle("✅ Match Recorded")
+        .setDescription(`Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**`)
+        .addFields(
+          { name: "Players", value: players.map((p, i) => `**${i+1}.** ${p.player_name} — K:${p.kills} D:${p.deaths} A:${p.assists}`).join("\n"), inline: false },
+          { name: "Pending Points", value: applied.map((a, i) => `**${i+1}.** ${a.ign}: ${a.pts > 0 ? '+' : ''}${a.pts} pts`).join("\n"), inline: false },
+        )
+        .setColor(0xFFA500)
+        .setTimestamp();
+      
+      // Create 5 gray buttons with number emojis
+      const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = await import("discord.js");
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`tag_1_${matchId}`).setLabel("1️⃣ 1st").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`tag_2_${matchId}`).setLabel("2️⃣ 2nd").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`tag_3_${matchId}`).setLabel("3️⃣ 3rd").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`tag_4_${matchId}`).setLabel("4️⃣ 4th").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`tag_5_${matchId}`).setLabel("5️⃣ 5th").setStyle(ButtonStyle.Secondary)
+      );
+      
+      await (ch as any).send({ embeds: [embed], components: [row] });
+    } catch (err) {
+      this.logger.error("logMatchWithTagging send fail", err);
+    }
+  }
+
+  async applyTaggedPoints(matchId: string) {
+    const pendingMatch = this.pendingMatches.get(matchId);
+    if (!pendingMatch) return;
+    
+    try {
+      // Apply points to tagged players
+      const finalApplied = [];
+      for (let rank = 1; rank <= 5; rank++) {
+        const taggedIgn = pendingMatch.tags.get(rank);
+        if (!taggedIgn) continue;
+        
+        const pointsData = pendingMatch.applied[rank - 1];
+        if (!pointsData) continue;
+        
+        const rec = this.points.addPointsByIGN(taggedIgn, pointsData.pts, { 
+          source: "auto_tagged", 
+          raw: pendingMatch.players,
+          originalIgn: pointsData.ign,
+          rank
+        });
+        finalApplied.push({ ign: taggedIgn, pts: pointsData.pts, total: rec.points, rank });
+      }
+      
+      // Log completion
+      if (this.logChannelId) {
+        const ch = await this.client.channels.fetch(this.logChannelId);
+        if (ch && ("send" in ch)) {
+          const embed = new EmbedBuilder()
+            .setTitle("🎉 Points Applied!")
+            .setDescription(`All players tagged for match.`)
+            .addFields({
+              name: "Points Applied",
+              value: finalApplied.map(a => `**Rank ${a.rank}:** ${a.ign} — ${a.pts > 0 ? '+' : ''}${a.pts} pts (Total: ${a.total})`).join("\n")
+            })
+            .setColor(0x00FF00)
+            .setTimestamp();
+          await (ch as any).send({ embeds: [embed] });
+        }
+      }
+      
+      // Remove from pending
+      this.pendingMatches.delete(matchId);
+      
+      // Update leaderboard
+      this.cachePlayers = this.points.getLeaderboard();
+      await this.postOrUpdateLeaderboard();
+      
+    } catch (err) {
+      this.logger.error("applyTaggedPoints error", err);
     }
   }
 

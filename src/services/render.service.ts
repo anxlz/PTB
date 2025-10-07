@@ -15,9 +15,27 @@ export class RenderService {
   width = IMAGE_WIDTH;
   height = IMAGE_HEIGHT;
 
-  async renderLeaderboardImage(players: PlayerRecord[], page = 1, discordClient?: Client): Promise<Buffer> {
+  async renderLeaderboardImage(players: PlayerRecord[], page = 1, discordClient?: Client, sortBy: string = "points"): Promise<Buffer> {
     const canvas = createCanvas(this.width, this.height);
     const ctx = canvas.getContext("2d");
+
+    // Sort players based on sortBy parameter
+    let sortedPlayers = [...players];
+    if (sortBy === "kd") {
+      sortedPlayers.sort((a, b) => {
+        const kdA = this.calculateKD(a);
+        const kdB = this.calculateKD(b);
+        return kdB - kdA;
+      });
+    } else if (sortBy === "kills") {
+      sortedPlayers.sort((a, b) => this.getTotalKills(b) - this.getTotalKills(a));
+    } else if (sortBy === "objective_time") {
+      sortedPlayers.sort((a, b) => this.getTotalObjTime(b) - this.getTotalObjTime(a));
+    } else if (sortBy === "assists") {
+      sortedPlayers.sort((a, b) => this.getTotalAssists(b) - this.getTotalAssists(a));
+    } else if (sortBy === "mvp") {
+      sortedPlayers.sort((a, b) => this.getMVPCount(b) - this.getMVPCount(a));
+    }
 
     // bg
     ctx.fillStyle = "#0f1113";
@@ -30,7 +48,7 @@ export class RenderService {
 
     let y = 120;
     const start = (page - 1) * 10;
-    const entries = players.slice(start, start + 10);
+    const entries = sortedPlayers.slice(start, start + 10);
 
     for (let i = 0; i < entries.length; i++) {
       const rank = start + i + 1;
@@ -106,7 +124,100 @@ export class RenderService {
       y += 80;
     }
 
+    // Add date footer
+    const now = new Date();
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dayName = days[now.getDay()];
+    const monthName = months[now.getMonth()];
+    const dateStr = `${dayName}, ${monthName} ${now.getDate()}, ${now.getFullYear()}`;
+    
+    ctx.fillStyle = "#666666";
+    ctx.font = `14px "${FONT_FAMILY}"`;
+    ctx.fillText(dateStr, 40, this.height - 20);
+
     return canvas.toBuffer("image/png");
+  }
+
+  private getTotalKills(player: PlayerRecord): number {
+    let total = 0;
+    if (player.history) {
+      for (const entry of player.history) {
+        if (entry.meta && entry.meta.raw) {
+          const playerData = Array.isArray(entry.meta.raw) 
+            ? entry.meta.raw.find((p: any) => p.player_name === player.ign)
+            : null;
+          if (playerData) total += playerData.kills || 0;
+        }
+      }
+    }
+    return total;
+  }
+
+  private getTotalDeaths(player: PlayerRecord): number {
+    let total = 0;
+    if (player.history) {
+      for (const entry of player.history) {
+        if (entry.meta && entry.meta.raw) {
+          const playerData = Array.isArray(entry.meta.raw) 
+            ? entry.meta.raw.find((p: any) => p.player_name === player.ign)
+            : null;
+          if (playerData) total += playerData.deaths || 0;
+        }
+      }
+    }
+    return total;
+  }
+
+  private getTotalAssists(player: PlayerRecord): number {
+    let total = 0;
+    if (player.history) {
+      for (const entry of player.history) {
+        if (entry.meta && entry.meta.raw) {
+          const playerData = Array.isArray(entry.meta.raw) 
+            ? entry.meta.raw.find((p: any) => p.player_name === player.ign)
+            : null;
+          if (playerData) total += playerData.assists || 0;
+        }
+      }
+    }
+    return total;
+  }
+
+  private getTotalObjTime(player: PlayerRecord): number {
+    let total = 0;
+    if (player.history) {
+      for (const entry of player.history) {
+        if (entry.meta && entry.meta.raw) {
+          const playerData = Array.isArray(entry.meta.raw) 
+            ? entry.meta.raw.find((p: any) => p.player_name === player.ign)
+            : null;
+          if (playerData) total += playerData.obj_time || 0;
+        }
+      }
+    }
+    return total;
+  }
+
+  private getMVPCount(player: PlayerRecord): number {
+    let count = 0;
+    if (player.history) {
+      for (const entry of player.history) {
+        if (entry.meta && entry.meta.raw) {
+          const playerData = Array.isArray(entry.meta.raw) 
+            ? entry.meta.raw.find((p: any) => p.player_name === player.ign)
+            : null;
+          if (playerData && playerData.mvp) count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  private calculateKD(player: PlayerRecord): number {
+    const kills = this.getTotalKills(player);
+    const deaths = this.getTotalDeaths(player);
+    return deaths > 0 ? kills / deaths : kills;
   }
 
   async renderProfileCard(player: PlayerRecord, discordClient?: Client): Promise<Buffer> {
