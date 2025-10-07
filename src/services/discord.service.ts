@@ -108,11 +108,14 @@ export class DiscordService {
         if (!image) return;
         const url = image.url;
         
-        // Delete original message and resend in embed format with timestamp
+        // Process OCR FIRST before deleting the message (to keep the image URL valid)
+        const ocrText = await this.ocr.extractTextFromImageUrl(url);
+        
+        // Now delete original message and resend in embed format with timestamp
+        let resentMsg: Message | null = null;
         try {
           const author = msg.author;
           const originalContent = msg.content || "";
-          await msg.delete();
           
           const embed = new EmbedBuilder()
             .setAuthor({ name: author.displayName || author.username, iconURL: author.displayAvatarURL() })
@@ -122,7 +125,8 @@ export class DiscordService {
             .setFooter({ text: `Posted on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}` })
             .setTimestamp();
           
-          const resentMsg = await (msg.channel as any).send({ embeds: [embed] });
+          resentMsg = await (msg.channel as any).send({ embeds: [embed] });
+          await msg.delete();
           
           // Update msg reference to the new message for further processing
           msg = resentMsg as Message;
@@ -130,8 +134,7 @@ export class DiscordService {
           this.logger.error("Failed to delete and resend message", err);
         }
         
-        // Use free Tesseract OCR + Groq AI text analysis
-        const ocrText = await this.ocr.extractTextFromImageUrl(url);
+        // Continue with OCR processing
         if (!ocrText || ocrText.trim().length < 10) {
           await this.logInvalid(msg, url, "No OCR text found");
           return;
