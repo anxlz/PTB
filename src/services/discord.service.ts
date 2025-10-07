@@ -15,7 +15,7 @@ import {
 } from "discord.js";
 import dotenv from "dotenv";
 import { GoogleVisionService } from "./google-vision.service";
-import { OpenAIService } from "./openai.service";
+import { GeminiService } from "./gemini.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
 import { LogsService } from "./logs.service";
@@ -28,7 +28,7 @@ export class DiscordService {
   private logger = new Logger(DiscordService.name);
   client: Client;
   teamUpVision: GoogleVisionService;
-  openai: OpenAIService;
+  gemini: GeminiService;
   points: PointsService;
   renderer: RenderService;
   logs: LogsService;
@@ -45,7 +45,7 @@ export class DiscordService {
     });
 
     this.teamUpVision = new GoogleVisionService();
-    this.openai = new OpenAIService();
+    this.gemini = new GeminiService();
     this.points = new PointsService();
     this.renderer = new RenderService();
     this.logs = new LogsService();
@@ -82,20 +82,20 @@ export class DiscordService {
           await this.logInvalid(msg, url, "No OCR text found");
           return;
         }
-        // check with OpenAI if it's a scoreboard and extract players
-        const players = await this.openai.extractScoreboard(ocrText);
+        // check with Gemini if it's a scoreboard and extract players
+        const players = await this.gemini.extractScoreboard(ocrText);
         if (!players || players.length === 0) {
-          await this.logInvalid(msg, url, "OpenAI could not extract scoreboard JSON");
+          await this.logInvalid(msg, url, "Gemini could not extract scoreboard JSON");
           return;
         }
         // normalize negative/positive
         for (const p of players) {
           p.negative = (typeof p.kills === "number" && typeof p.deaths === "number" && p.kills < p.deaths) ? 1 : 0;
         }
-        // decide points via OpenAI
-        const pointsDecisions = await this.openai.decidePointsForPlayers(players);
+        // decide points via Gemini
+        const pointsDecisions = await this.gemini.decidePointsForPlayers(players);
         if (!pointsDecisions) {
-          await this.logInvalid(msg, url, "OpenAI could not decide points");
+          await this.logInvalid(msg, url, "Gemini could not decide points");
           return;
         }
         // apply points and log
@@ -168,7 +168,7 @@ export class DiscordService {
           try {
             const arr = JSON.parse(json);
             // arr expected to be array of player objects according to your schema
-            const pointsDecisions = await this.openai.decidePointsForPlayers(arr);
+            const pointsDecisions = await this.gemini.decidePointsForPlayers(arr);
             const applied = [];
             for (const pd of pointsDecisions) {
               const rec = this.points.addPointsByIGN(pd.player_name, Number(pd.points) || 0, { source: "manual_record", by: interaction.user.id });
