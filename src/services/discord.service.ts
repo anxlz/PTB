@@ -53,6 +53,14 @@ export class DiscordService {
       tags: Map<number, string>;
     }
   > = new Map();
+  pendingResults: Map<
+    string,
+    {
+      players: any[];
+      imageUrl: string;
+      interactionId: string;
+    }
+  > = new Map();
 
   constructor() {
     this.client = new Client({
@@ -254,6 +262,59 @@ export class DiscordService {
             this.currentSortBy = interaction.values[0];
             this.currentPage = 1; // Reset to page 1 when changing sort
             await this.postOrUpdateLeaderboard();
+            return;
+          }
+
+          // Handle sendresult channel selection
+          if (id.startsWith("sendresult_channel_")) {
+            await interaction.deferUpdate();
+            
+            const selectedValue = interaction.values[0];
+            const [resultId, channelId] = selectedValue.split("_");
+            
+            const pendingResult = this.pendingResults.get(resultId);
+            if (!pendingResult) {
+              await interaction.followUp({
+                content: "❌ Result data expired.",
+                ephemeral: true,
+              });
+              return;
+            }
+
+            try {
+              const channel = await this.client.channels.fetch(channelId);
+              if (!channel || !("send" in channel)) {
+                await interaction.followUp({
+                  content: "❌ Could not access the selected channel.",
+                  ephemeral: true,
+                });
+                return;
+              }
+
+              // Create scoreboard embed with time and date footer only
+              const embed = new EmbedBuilder()
+                .setImage(pendingResult.imageUrl)
+                .setColor(0x5865f2)
+                .setFooter({
+                  text: `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`,
+                })
+                .setTimestamp();
+
+              await (channel as any).send({ embeds: [embed] });
+
+              // Clean up
+              this.pendingResults.delete(resultId);
+
+              await interaction.followUp({
+                content: `✅ Scoreboard sent to <#${channelId}>`,
+                ephemeral: true,
+              });
+            } catch (err: any) {
+              await interaction.followUp({
+                content: `❌ Error sending to channel: ${err.message}`,
+                ephemeral: true,
+              });
+            }
             return;
           }
 
@@ -676,6 +737,120 @@ export class DiscordService {
           } catch (err: any) {
             await interaction.editReply({
               content: `Error processing image: ${err.message}`,
+            });
+          }
+        } else if (name === "sendresult") {
+          await interaction.deferReply({ ephemeral: true });
+
+          const imageAttachment = interaction.options.getAttachment("image", true);
+
+          try {
+            // Process OCR
+            const ocrText = await this.ocr.extractTextFromImageUrl(imageAttachment.url);
+            if (!ocrText || ocrText.trim().length < 10) {
+              await interaction.editReply({
+                content: "❌ Could not extract text from image.",
+              });
+              return;
+            }
+
+            // Extract scoreboard
+            const players = await this.groq.extractScoreboard(ocrText);
+            if (!players || players.length === 0) {
+              await interaction.editReply({
+                content: "❌ Could not extract valid scoreboard data from image.",
+              });
+              return;
+            }
+
+            // Normalize negative/positive
+            for (const p of players) {
+              p.negative =
+                typeof p.kills === "number" &&
+                typeof p.deaths === "number" &&
+                p.kills < p.deaths
+                  ? 1
+                  : 0;
+            }
+
+            // Decide points via Groq AI
+            const pointsDecisions = await this.groq.decidePointsForPlayers(players);
+            if (!pointsDecisions) {
+              await interaction.editReply({
+                content: "❌ Could not calculate points.",
+              });
+              return;
+            }
+
+            // Prepare points data
+            const applied = [];
+            for (const pd of pointsDecisions) {
+              applied.push({ ign: pd.player_name, pts: Number(pd.points) || 0 });
+            }
+
+            // Log match with tagging
+            const msg = { url: `sendresult by ${interaction.user.tag}` } as any;
+            await this.logMatchWithTagging(msg, imageAttachment.url, players, applied);
+
+            // Store pending result data
+            const resultId = Date.now().toString();
+            this.pendingResults.set(resultId, {
+              players,
+              imageUrl: imageAttachment.url,
+              interactionId: interaction.id,
+            });
+
+            // Get results channels and prepare options
+            const resultsChannels = this.config.getResultsChannelIds();
+            if (resultsChannels.length === 0) {
+              await interaction.editReply({
+                content: "❌ No results channels configured. Use `/setresultschannels` first.",
+              });
+              return;
+            }
+
+            const channelOptions = [];
+            for (const channelId of resultsChannels) {
+              try {
+                const channel = await this.client.channels.fetch(channelId);
+                if (channel && "name" in channel) {
+                  let categoryName = "No Category";
+                  if ("parent" in channel && channel.parent) {
+                    categoryName = channel.parent.name;
+                  }
+                  channelOptions.push({
+                    label: channel.name,
+                    value: `${resultId}_${channelId}`,
+                    description: categoryName,
+                  });
+                }
+              } catch (err) {
+                this.logger.error(`Failed to fetch channel ${channelId}`, err);
+              }
+            }
+
+            if (channelOptions.length === 0) {
+              await interaction.editReply({
+                content: "❌ Could not fetch any results channels.",
+              });
+              return;
+            }
+
+            const { StringSelectMenuBuilder, ActionRowBuilder } = await import("discord.js");
+            const selectMenu = new StringSelectMenuBuilder()
+              .setCustomId(`sendresult_channel_${resultId}`)
+              .setPlaceholder("Select results channel category")
+              .addOptions(channelOptions);
+
+            const row = new ActionRowBuilder<typeof selectMenu>().addComponents(selectMenu);
+
+            await interaction.editReply({
+              content: "✅ Match processed! Select a results channel to send the scoreboard:",
+              components: [row],
+            });
+          } catch (err: any) {
+            await interaction.editReply({
+              content: `❌ Error processing image: ${err.message}`,
             });
           }
         } else if (name === "blacklist") {
@@ -1158,6 +1333,18 @@ export class DiscordService {
               name: "player5",
               description: "Tag 5th place player",
               type: 6,
+              required: true,
+            },
+          ],
+        },
+        {
+          name: "sendresult",
+          description: "Process match image and send to results channel",
+          options: [
+            {
+              name: "image",
+              description: "Screenshot of match scoreboard",
+              type: 11,
               required: true,
             },
           ],
