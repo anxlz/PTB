@@ -76,6 +76,7 @@ Example:
     }
   }
 
+
   async decidePointsForPlayers(playersJson: any[]): Promise<Array<{ player_name: string; points: number }> | null> {
     const prompt = `You are analyzing a CODM (Call of Duty Mobile) scoreboard. Given player stats, decide a points reward for each player between -15 (worst) and +15 (best).
 

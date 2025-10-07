@@ -16,7 +16,6 @@ import {
 import dotenv from "dotenv";
 import { TesseractService } from "./tesseract.service";
 import { GeminiService } from "./gemini.service";
-import { GrokService } from "./grok.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
 import { LogsService } from "./logs.service";
@@ -30,7 +29,6 @@ export class DiscordService {
   client: Client;
   ocr: TesseractService;
   gemini: GeminiService;
-  grok: GrokService;
   points: PointsService;
   renderer: RenderService;
   logs: LogsService;
@@ -51,7 +49,6 @@ export class DiscordService {
 
     this.ocr = new TesseractService();
     this.gemini = new GeminiService();
-    this.grok = new GrokService();
     this.points = new PointsService();
     this.renderer = new RenderService();
     this.logs = new LogsService();
@@ -84,10 +81,16 @@ export class DiscordService {
         if (!image) return;
         const url = image.url;
         
-        // Use Grok API for image analysis instead of OCR + Gemini
-        const players = await this.grok.analyzeScoreboardImage(url);
+        // Use free Tesseract OCR + Gemini text analysis
+        const ocrText = await this.ocr.extractTextFromImageUrl(url);
+        if (!ocrText || ocrText.trim().length < 10) {
+          await this.logInvalid(msg, url, "No OCR text found");
+          return;
+        }
+        
+        const players = await this.gemini.extractScoreboard(ocrText);
         if (!players || players.length === 0) {
-          await this.logInvalid(msg, url, "Grok could not extract scoreboard data from image");
+          await this.logInvalid(msg, url, "Could not extract scoreboard JSON");
           return;
         }
         // normalize negative/positive
@@ -316,7 +319,7 @@ export class DiscordService {
           const p5 = interaction.options.getUser("player5", true);
           
           try {
-            // Use OCR/Grok to extract data
+            // Use free Tesseract OCR + Gemini text analysis
             const ocrText = await this.ocr.extractTextFromImageUrl(imageAttachment.url);
             if (!ocrText || ocrText.trim().length < 10) {
               await interaction.editReply({ content: "Could not extract text from image." });
