@@ -58,6 +58,7 @@ export class DiscordService {
     {
       players: any[];
       imageUrl: string;
+      imageData: { url: string; title: string | null }[];
       interactionId: string;
     }
   > = new Map();
@@ -291,22 +292,31 @@ export class DiscordService {
                 return;
               }
 
-              // Create scoreboard embed with time and date footer only
-              const embed = new EmbedBuilder()
-                .setImage(pendingResult.imageUrl)
-                .setColor("#8943F9")
-                .setFooter({
-                  text: `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`,
-                })
-                .setTimestamp();
+              // Send all images with titles as embeds
+              const dateTimeText = `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`;
+              
+              for (const imageInfo of pendingResult.imageData) {
+                const embed = new EmbedBuilder()
+                  .setImage(imageInfo.url)
+                  .setColor(0x5865f2)
+                  .setFooter({
+                    text: dateTimeText,
+                  })
+                  .setTimestamp();
 
-              await (channel as any).send({ embeds: [embed] });
+                // Add title if provided
+                if (imageInfo.title) {
+                  embed.setTitle(imageInfo.title);
+                }
+
+                await (channel as any).send({ embeds: [embed] });
+              }
 
               // Clean up
               this.pendingResults.delete(resultId);
 
               await interaction.followUp({
-                content: `✅ Scoreboard sent to <#${channelId}>`,
+                content: `✅ ${pendingResult.imageData.length} scoreboard(s) sent to <#${channelId}>`,
                 ephemeral: true,
               });
             } catch (err: any) {
