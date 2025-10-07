@@ -18,7 +18,18 @@ This is a Discord bot built with NestJS and TypeScript that automatically tracks
 
 ## Recent Changes (October 7, 2025)
 
-### Latest Updates (Session 5)
+### Latest Updates (Session 6)
+- **Multiple Results Channels Support**: Bot can now monitor multiple channels for match screenshots
+  - New `/setresultschannels` command allows setting up to 5 results channels
+  - Bot monitors all configured channels simultaneously for automatic match detection
+  - Admin-only command for flexible multi-channel setup
+- **24/7 Uptime Support**: Added HTTP server with health endpoint for external monitoring
+  - Health endpoint available at `/health` 
+  - Returns bot status, uptime, and timestamp
+  - Can be used with UptimeRobot or similar services to keep bot alive 24/7
+  - URL displayed in console on startup: `https://workspace.anxpme.repl.co/health`
+
+### Earlier Updates (Session 5)
 - **Enhanced addpoints/editpoints Commands**: Added optional stat tracking
   - New optional parameters: kills, obj_time, mvp
   - Allows manual stat updates alongside point adjustments
@@ -140,7 +151,7 @@ assets/
 ### Core Features
 
 #### 1. Automatic Score Tracking
-- Monitors RESULTS_CHANNEL_ID for screenshot uploads
+- Monitors configured results channels for screenshot uploads (supports multiple channels)
 - Uses Tesseract.js OCR to extract text from images
 - Uses Groq AI to parse scoreboard data and validate format
 - Automatically assigns points (-15 to +15) based on player performance
@@ -160,6 +171,7 @@ assets/
 - `/recordimage <image> <player_tags...>` - Record match from image with player tagging
 - `/blacklist <ign> <action>` - Manage player blacklist (add/remove/hide)
 - `/resetleaderboard <category>` - Reset leaderboard by category
+- `/setresultschannels <channel1> [channel2] [channel3] [channel4] [channel5]` - Set multiple results channels (Admin only)
 
 #### 3. Leaderboard System
 - Persistent JSON storage for player points
@@ -202,6 +214,24 @@ npm start
 ```
 
 This executes: `ts-node -r tsconfig-paths/register src/main.ts`
+
+### Keeping the Bot Alive 24/7
+
+The bot includes an HTTP server with a health endpoint that can be used with monitoring services like UptimeRobot to keep it running continuously:
+
+1. **Health Endpoint**: `https://workspace.anxpme.repl.co/health`
+2. **How to use**:
+   - Sign up for a free UptimeRobot account at https://uptimerobot.com
+   - Create a new monitor with type "HTTP(s)"
+   - Add the health endpoint URL
+   - Set check interval (e.g., every 5 minutes)
+   - The service will ping your bot regularly, keeping it alive 24/7
+
+The health endpoint returns:
+- Bot status (`ok`)
+- Current timestamp
+- Uptime in seconds
+- Status message
 
 ## Development Notes
 
