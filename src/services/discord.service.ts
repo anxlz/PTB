@@ -133,7 +133,7 @@ export class DiscordService {
             await interaction.deferUpdate();
             if (id === "prev_page") this.currentPage = Math.max(1, this.currentPage - 1);
             else if (id === "next_page") {
-              const total = Math.max(1, Math.ceil(this.cachePlayers.length / 10));
+              const total = Math.max(1, Math.ceil(this.cachePlayers.length / 5));
               this.currentPage = Math.min(total, this.currentPage + 1);
             }
             await this.postOrUpdateLeaderboard();
@@ -845,7 +845,7 @@ export class DiscordService {
     try {
       const ch = await this.client.channels.fetch(this.channelId);
       if (!ch || !("send" in ch)) return;
-      const totalPages = Math.max(1, Math.ceil(this.cachePlayers.length / 10));
+      const totalPages = Math.max(1, Math.ceil(this.cachePlayers.length / 5));
       this.currentPage = Math.min(this.currentPage, totalPages);
       const buffer = await this.renderer.renderLeaderboardImage(this.cachePlayers, this.currentPage, this.client, this.currentSortBy);
       const attachment = new AttachmentBuilder(buffer, { name: "leaderboard.png" });

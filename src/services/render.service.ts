@@ -47,8 +47,8 @@ export class RenderService {
     ctx.fillText("🏆 Leaderboard", 40, 60);
 
     let y = 120;
-    const start = (page - 1) * 10;
-    const entries = sortedPlayers.slice(start, start + 10);
+    const start = (page - 1) * 5;
+    const entries = sortedPlayers.slice(start, start + 5);
 
     for (let i = 0; i < entries.length; i++) {
       const rank = start + i + 1;
