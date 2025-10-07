@@ -590,6 +590,24 @@ export class DiscordService {
           const role = interaction.options.getRole("role", true);
           this.config.setManagerRoleId(role.id);
           await interaction.reply({ content: `✅ Manager role set to <@&${role.id}>. Members with this role can now use manager commands.`, ephemeral: true });
+        } else if (name === "setresultschannels") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({ content: "❌ You must be an administrator to use this command.", ephemeral: true });
+            return;
+          }
+          
+          const channelIds: string[] = [];
+          for (let i = 1; i <= 5; i++) {
+            const channel = interaction.options.getChannel(`channel${i}`, i === 1);
+            if (channel) {
+              channelIds.push(channel.id);
+            }
+          }
+          
+          this.config.setResultsChannelIds(channelIds);
+          
+          const channelMentions = channelIds.map(id => `<#${id}>`).join(', ');
+          await interaction.reply({ content: `✅ Results channels set to: ${channelMentions}\nThe bot will now monitor these channels for match screenshots.`, ephemeral: true });
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -796,6 +814,18 @@ export class DiscordService {
           default_member_permissions: "0",
           options: [
             { name: "role", description: "The manager role", type: 8, required: true }
+          ],
+        },
+        {
+          name: "setresultschannels",
+          description: "Set multiple results channels for automatic match detection (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            { name: "channel1", description: "First results channel", type: 7, required: true },
+            { name: "channel2", description: "Second results channel (optional)", type: 7, required: false },
+            { name: "channel3", description: "Third results channel (optional)", type: 7, required: false },
+            { name: "channel4", description: "Fourth results channel (optional)", type: 7, required: false },
+            { name: "channel5", description: "Fifth results channel (optional)", type: 7, required: false },
           ],
         },
       ];
