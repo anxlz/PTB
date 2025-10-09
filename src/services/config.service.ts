@@ -7,6 +7,16 @@ interface BotConfig {
   resultsChannelId?: string;
   resultsChannelIds?: string[];
   managerRoleId?: string;
+  tierRoles?: Array<{
+    name: string;
+    roleId: string;
+    pointsRequired: number;
+  }>;
+  ocrProvider?: 'tesseract' | 'google';
+  leaderboardBackground?: {
+    type: 'default' | 'url' | 'uploaded';
+    value?: string;
+  };
 }
 
 @Injectable()
@@ -86,5 +96,38 @@ export class ConfigService {
     config.managerRoleId = roleId;
     this.write(config);
     this.logger.log(`Manager role ID updated: ${roleId}`);
+  }
+
+  getTierRoles(): Array<{ name: string; roleId: string; pointsRequired: number }> {
+    return this.read().tierRoles || [];
+  }
+
+  setTierRoles(tiers: Array<{ name: string; roleId: string; pointsRequired: number }>) {
+    const config = this.read();
+    config.tierRoles = tiers.sort((a, b) => b.pointsRequired - a.pointsRequired);
+    this.write(config);
+    this.logger.log(`Tier roles updated: ${tiers.length} tiers configured`);
+  }
+
+  getOCRProvider(): 'tesseract' | 'google' {
+    return this.read().ocrProvider || 'tesseract';
+  }
+
+  setOCRProvider(provider: 'tesseract' | 'google') {
+    const config = this.read();
+    config.ocrProvider = provider;
+    this.write(config);
+    this.logger.log(`OCR provider updated: ${provider}`);
+  }
+
+  getLeaderboardBackground(): { type: 'default' | 'url' | 'uploaded'; value?: string } {
+    return this.read().leaderboardBackground || { type: 'default' };
+  }
+
+  setLeaderboardBackground(background: { type: 'default' | 'url' | 'uploaded'; value?: string }) {
+    const config = this.read();
+    config.leaderboardBackground = background;
+    this.write(config);
+    this.logger.log(`Leaderboard background updated: ${background.type}`);
   }
 }

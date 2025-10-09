@@ -264,4 +264,18 @@ export class PointsService {
     this.write(data);
     return true;
   }
+
+  updatePlayers(players: PlayerRecord[]) {
+    const data = this.read();
+    for (const player of players) {
+      const existing = data.find(p => 
+        (p.discordId && p.discordId === player.discordId) ||
+        (p.ign && p.ign.toLowerCase() === player.ign.toLowerCase())
+      );
+      if (existing) {
+        Object.assign(existing, player);
+      }
+    }
+    this.write(data);
+  }
 }

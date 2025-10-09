@@ -15,6 +15,7 @@ import {
 } from "discord.js";
 import dotenv from "dotenv";
 import { TesseractService } from "./tesseract.service";
+import { GoogleVisionService } from "./googlevision.service";
 import { GroqService } from "./groq.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
@@ -29,6 +30,7 @@ export class DiscordService {
   private logger = new Logger(DiscordService.name);
   client: Client;
   ocr: TesseractService;
+  googleVision: GoogleVisionService;
   groq: GroqService;
   points: PointsService;
   renderer: RenderService;
@@ -60,6 +62,7 @@ export class DiscordService {
       imageUrl: string;
       imageData: { url: string; title: string | null }[];
       interactionId: string;
+      pointsError?: boolean;
     }
   > = new Map();
 
@@ -74,6 +77,7 @@ export class DiscordService {
     });
 
     this.ocr = new TesseractService();
+    this.googleVision = new GoogleVisionService();
     this.groq = new GroqService();
     this.points = new PointsService();
     this.renderer = new RenderService();
@@ -99,6 +103,14 @@ export class DiscordService {
     if (managerRoleId && member.roles?.cache?.has(managerRoleId)) return true;
 
     return false;
+  }
+
+  private async getOCRService() {
+    const provider = this.config.getOCRProvider();
+    if (provider === 'google' && this.googleVision.isAvailable()) {
+      return this.googleVision;
+    }
+    return this.ocr;
   }
 
   async setup() {
@@ -135,7 +147,8 @@ export class DiscordService {
         const url = image.url;
 
         // Process OCR FIRST before deleting the message (to keep the image URL valid)
-        const ocrText = await this.ocr.extractTextFromImageUrl(url);
+        const ocrService = await this.getOCRService();
+        const ocrText = await ocrService.extractTextFromImageUrl(url);
 
         // Continue with OCR processing
         if (!ocrText || ocrText.trim().length < 10) {
@@ -163,6 +176,15 @@ export class DiscordService {
           await this.logInvalid(msg, url, "Groq could not decide points");
           return;
         }
+
+        // Mark 1st place as MVP (first in pointsDecisions is 1st place)
+        if (pointsDecisions && pointsDecisions.length > 0 && players.length > 0) {
+          const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+          if (firstPlayer) {
+            firstPlayer.mvp = true;
+          }
+        }
+
         // prepare points but don't apply yet - wait for tagging
         const applied = [];
         for (const pd of pointsDecisions) {
@@ -524,6 +546,15 @@ export class DiscordService {
           try {
             const pointsDecisions =
               await this.groq.decidePointsForPlayers(players);
+            
+            // Mark 1st place as MVP
+            if (pointsDecisions && pointsDecisions.length > 0 && players.length > 0) {
+              const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+              if (firstPlayer) {
+                firstPlayer.mvp = true;
+              }
+            }
+            
             const applied = [];
             const gameIds = [];
             for (const pd of pointsDecisions) {
@@ -651,8 +682,9 @@ export class DiscordService {
           const p5 = interaction.options.getUser("player5", true);
 
           try {
-            // Use free Tesseract OCR + Groq AI text analysis
-            const ocrText = await this.ocr.extractTextFromImageUrl(
+            // Use configured OCR provider + Groq AI text analysis
+            const ocrService = await this.getOCRService();
+            const ocrText = await ocrService.extractTextFromImageUrl(
               imageAttachment.url,
             );
             if (!ocrText || ocrText.trim().length < 10) {
@@ -695,6 +727,14 @@ export class DiscordService {
                 content: "Could not calculate points.",
               });
               return;
+            }
+
+            // Mark 1st place as MVP
+            if (pointsDecisions && pointsDecisions.length > 0 && players.length > 0) {
+              const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+              if (firstPlayer) {
+                firstPlayer.mvp = true;
+              }
             }
 
             // Apply points
@@ -778,7 +818,8 @@ export class DiscordService {
             }
 
             // Process OCR on first image for match logging
-            const ocrText = await this.ocr.extractTextFromImageUrl(
+            const ocrService = await this.getOCRService();
+            const ocrText = await ocrService.extractTextFromImageUrl(
               imageData[0].url,
             );
             if (!ocrText || ocrText.trim().length < 10) {
@@ -808,14 +849,18 @@ export class DiscordService {
                   : 0;
             }
 
-            // Decide points via Groq AI
-            const pointsDecisions =
-              await this.groq.decidePointsForPlayers(players);
-            if (!pointsDecisions) {
-              await interaction.editReply({
-                content: "❌ Could not calculate points.",
-              });
-              return;
+            // Decide points via Groq AI (optional - continue even if it fails)
+            let pointsDecisions = null;
+            let pointsError = false;
+            try {
+              pointsDecisions = await this.groq.decidePointsForPlayers(players);
+              if (!pointsDecisions) {
+                this.logger.warn("Could not calculate points, continuing without points");
+                pointsError = true;
+              }
+            } catch (err) {
+              this.logger.error("Error calculating points", err);
+              pointsError = true;
             }
 
             // Store pending result data with all images
@@ -825,6 +870,7 @@ export class DiscordService {
               imageUrl: imageData[0].url,
               imageData: imageData,
               interactionId: interaction.id,
+              pointsError,
             });
 
             // Get results channels and prepare options
@@ -876,8 +922,9 @@ export class DiscordService {
               selectMenu,
             );
 
+            const warningMsg = pointsError ? "\n⚠️ Point calculation failed, but you can still send the results." : "";
             await interaction.editReply({
-              content: `✅ ${imageData.length} image(s) processed! Select a results channel to send the scoreboard:`,
+              content: `✅ ${imageData.length} image(s) processed! Select a results channel to send the scoreboard:${warningMsg}`,
               components: [row],
             });
           } catch (err: any) {
@@ -1106,6 +1153,101 @@ export class DiscordService {
             content: `✅ Results channels set to: ${channelMentions}\nThe bot will now monitor these channels for match screenshots.`,
             ephemeral: true,
           });
+        } else if (name === "settierroles") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
+            return;
+          }
+
+          const tiers: Array<{ name: string; roleId: string; pointsRequired: number }> = [];
+          for (let i = 1; i <= 5; i++) {
+            const role = interaction.options.getRole(`role${i}`, i === 1);
+            const points = interaction.options.getInteger(`points${i}`, i === 1);
+            
+            if (role && points !== null) {
+              tiers.push({
+                name: role.name,
+                roleId: role.id,
+                pointsRequired: points,
+              });
+            }
+          }
+
+          this.config.setTierRoles(tiers);
+
+          const tierList = tiers
+            .map((t) => `<@&${t.roleId}>: ${t.pointsRequired} points`)
+            .join("\n");
+          await interaction.reply({
+            content: `✅ Tier roles configured:\n${tierList}`,
+            ephemeral: true,
+          });
+
+          await this.assignTierRoles();
+          this.cachePlayers = this.points.getLeaderboard();
+          await this.postOrUpdateLeaderboard();
+        } else if (name === "switchocr") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
+            return;
+          }
+
+          const provider = interaction.options.getString("provider", true) as 'tesseract' | 'google';
+          this.config.setOCRProvider(provider);
+          
+          await interaction.reply({
+            content: `✅ OCR provider switched to: **${provider === 'tesseract' ? 'Tesseract (Local)' : 'Google Cloud Vision'}**`,
+            ephemeral: true,
+          });
+        } else if (name === "changebackground") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
+            return;
+          }
+
+          const type = interaction.options.getString("type", true) as 'default' | 'url' | 'image';
+          const value = interaction.options.getString("value", false);
+          const image = interaction.options.getAttachment("image", false);
+
+          if (type === 'url' && !value) {
+            await interaction.reply({
+              content: "❌ Please provide a URL when using URL type.",
+              ephemeral: true,
+            });
+            return;
+          }
+
+          if (type === 'image' && !image) {
+            await interaction.reply({
+              content: "❌ Please upload an image when using image type.",
+              ephemeral: true,
+            });
+            return;
+          }
+
+          const background = {
+            type: type as 'default' | 'url' | 'uploaded',
+            value: type === 'url' ? value : type === 'image' ? image?.url : undefined,
+          };
+
+          this.config.setLeaderboardBackground(background);
+
+          await interaction.reply({
+            content: `✅ Leaderboard background changed to: **${type}**${background.value ? `\n${background.value}` : ''}`,
+            ephemeral: true,
+          });
+
+          this.cachePlayers = this.points.getLeaderboard();
+          await this.postOrUpdateLeaderboard();
         }
       } catch (err) {
         this.logger.error("interaction error", err);
@@ -1114,6 +1256,56 @@ export class DiscordService {
 
     // login
     await this.client.login(process.env.DISCORD_TOKEN);
+  }
+
+  async assignTierRoles() {
+    try {
+      const tiers = this.config.getTierRoles();
+      if (tiers.length === 0) return;
+
+      const players = this.points.getLeaderboard();
+      const guilds = this.client.guilds.cache;
+
+      for (const player of players) {
+        if (!player.discordId) continue;
+
+        let assignedTier: string | null = null;
+        let assignedRoleId: string | null = null;
+
+        for (const tier of tiers) {
+          if (player.points >= tier.pointsRequired) {
+            assignedTier = tier.name;
+            assignedRoleId = tier.roleId;
+            break;
+          }
+        }
+
+        player.currentTier = assignedTier || undefined;
+
+        if (assignedRoleId) {
+          for (const guild of guilds.values()) {
+            try {
+              const member = await guild.members.fetch(player.discordId);
+              if (member) {
+                const rolesToRemove = tiers
+                  .filter((t) => t.roleId !== assignedRoleId)
+                  .map((t) => t.roleId);
+                
+                await member.roles.remove(rolesToRemove);
+                await member.roles.add(assignedRoleId);
+              }
+            } catch (err) {
+              this.logger.error(`Failed to assign tier role to ${player.discordId}`, err);
+            }
+          }
+        }
+      }
+
+      this.points.updatePlayers(players);
+      this.logger.log("Tier roles assigned successfully");
+    } catch (err) {
+      this.logger.error("assignTierRoles error", err);
+    }
   }
 
   async registerSlashCommands() {
@@ -1125,6 +1317,8 @@ export class DiscordService {
         {
           name: "leaderboard",
           description: "Show the current leaderboard image",
+          integration_types: [0, 1],
+          contexts: [0, 1, 2],
           options: [
             {
               name: "sort_by",
@@ -1145,6 +1339,8 @@ export class DiscordService {
         {
           name: "setign",
           description: "Link your Discord account to an IGN",
+          integration_types: [0, 1],
+          contexts: [0, 1, 2],
           options: [
             {
               name: "ign",
@@ -1226,6 +1422,8 @@ export class DiscordService {
         {
           name: "profile",
           description: "Show your player profile card",
+          integration_types: [0, 1],
+          contexts: [0, 1, 2],
           options: [
             {
               name: "player",
@@ -1609,6 +1807,120 @@ export class DiscordService {
             },
           ],
         },
+        {
+          name: "settierroles",
+          description: "Configure tier roles and point thresholds (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            {
+              name: "role1",
+              description: "Tier role (e.g., @Tier S)",
+              type: 8,
+              required: true,
+            },
+            {
+              name: "points1",
+              description: "Points required for tier 1",
+              type: 4,
+              required: true,
+            },
+            {
+              name: "role2",
+              description: "Tier role (optional)",
+              type: 8,
+              required: false,
+            },
+            {
+              name: "points2",
+              description: "Points required for tier 2",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "role3",
+              description: "Tier role (optional)",
+              type: 8,
+              required: false,
+            },
+            {
+              name: "points3",
+              description: "Points required for tier 3",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "role4",
+              description: "Tier role (optional)",
+              type: 8,
+              required: false,
+            },
+            {
+              name: "points4",
+              description: "Points required for tier 4",
+              type: 4,
+              required: false,
+            },
+            {
+              name: "role5",
+              description: "Tier role (optional)",
+              type: 8,
+              required: false,
+            },
+            {
+              name: "points5",
+              description: "Points required for tier 5",
+              type: 4,
+              required: false,
+            },
+          ],
+        },
+        {
+          name: "switchocr",
+          description: "Switch between OCR providers (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            {
+              name: "provider",
+              description: "OCR provider to use",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "Tesseract (Local)", value: "tesseract" },
+                { name: "Google Cloud Vision", value: "google" },
+              ],
+            },
+          ],
+        },
+        {
+          name: "changebackground",
+          description: "Change the leaderboard background (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            {
+              name: "type",
+              description: "Background type",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "Default", value: "default" },
+                { name: "URL", value: "url" },
+                { name: "Upload Image", value: "image" },
+              ],
+            },
+            {
+              name: "value",
+              description: "Image URL or upload (required for URL/image types)",
+              type: 3,
+              required: false,
+            },
+            {
+              name: "image",
+              description: "Upload background image",
+              type: 11,
+              required: false,
+            },
+          ],
+        },
       ];
       await rest.put(
         Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""),
@@ -1747,6 +2059,12 @@ export class DiscordService {
 
         const pointsData = pendingMatch.applied[rank - 1];
         if (!pointsData) continue;
+
+        // Find the player data and mark 1st place as MVP
+        const playerData = pendingMatch.players.find(p => p.player_name === pointsData.ign);
+        if (playerData && rank === 1) {
+          playerData.mvp = true;
+        }
 
         const result = this.points.addPointsByIGN(taggedIgn, pointsData.pts, {
           source: "auto_tagged",

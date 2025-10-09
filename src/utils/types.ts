@@ -8,6 +8,13 @@ export interface ScoreboardRow {
   obj_time?: string | null; // mm:ss or null
 }
 
+export interface TierRole {
+  name: string;
+  roleId: string;
+  pointsRequired: number;
+  color?: string;
+}
+
 export interface PlayerRecord {
   discordId?: string | null;
   ign: string;
@@ -15,4 +22,5 @@ export interface PlayerRecord {
   history?: Array<any>;
   blacklisted?: boolean;
   hidden?: boolean;
+  currentTier?: string;
 }
