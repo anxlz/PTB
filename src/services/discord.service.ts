@@ -327,22 +327,8 @@ export class DiscordService {
                 return;
               }
 
-              // Send all images with titles as embeds
+              // Send all images with titles as embeds (image and title only)
               const dateTimeText = `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`;
-
-              // Create a simple applied array for display (without actual points if not calculated)
-              const applied = pendingResult.players.map(
-                (p: any, i: number) => ({
-                  ign: p.player_name,
-                  pts: undefined,
-                  gameId: "",
-                }),
-              );
-
-              const matchLines = await this.createMatchResultsLines(
-                pendingResult.players,
-                applied,
-              );
 
               for (let i = 0; i < pendingResult.imageData.length; i++) {
                 const imageInfo = pendingResult.imageData[i];
@@ -351,21 +337,12 @@ export class DiscordService {
                   .setFooter({
                     text: dateTimeText,
                   })
-                  .setTimestamp();
+                  .setTimestamp()
+                  .setImage(imageInfo.url);
 
                 // Add title if provided
                 if (imageInfo.title) {
                   embed.setTitle(imageInfo.title);
-                }
-
-                // Add match data and image to the first embed
-                if (i === 0) {
-                  if (matchLines) {
-                    embed.setDescription(matchLines);
-                  }
-                  embed.setImage(imageInfo.url);
-                } else {
-                  embed.setImage(imageInfo.url);
                 }
 
                 await (channel as any).send({ embeds: [embed] });
@@ -1066,38 +1043,6 @@ export class DiscordService {
               content: `✅ ${imageData.length} image(s) processed! Select a results channel to send the scoreboard:${warningMsg}`,
               components: [row],
             });
-
-            // Log OCR text to log channel with formatted match results
-            if (this.logChannelId) {
-              try {
-                const logChannel = await this.client.channels.fetch(
-                  this.logChannelId,
-                );
-                if (logChannel && "send" in logChannel) {
-                  const applied = players.map((p: any) => ({
-                    ign: p.player_name,
-                    pts: undefined,
-                  }));
-                  const matchLines = await this.createMatchResultsLines(
-                    players,
-                    applied,
-                  );
-
-                  const ocrEmbed = new EmbedBuilder()
-                    .setTitle("📝 OCR Text Extracted")
-                    .setDescription(matchLines)
-                    .setImage(imageData[0].url)
-                    .setColor(0x8943f9)
-                    .setTimestamp()
-                    .setFooter({
-                      text: `Requested by ${interaction.user.tag}`,
-                    });
-                  await (logChannel as any).send({ embeds: [ocrEmbed] });
-                }
-              } catch (err) {
-                this.logger.error("Failed to log OCR text", err);
-              }
-            }
           } catch (err: any) {
             await interaction.editReply({
               content: `❌ Error processing image: ${err.message}`,
