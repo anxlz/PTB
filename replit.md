@@ -10,9 +10,10 @@ This Discord bot, built with NestJS and TypeScript, automatically tracks game ma
 4. **Environment Configuration** - Created comprehensive .env.example file documenting all required and optional environment variables.
 5. **Documentation** - Created detailed README.md with setup instructions, feature descriptions, and deployment guides.
 6. **Unified Match Results Display** - Implemented consistent text line format for all match recording embeds (/manrecord, /recordimage, /sendresults, and auto-record with tagging). Shows player stats (Kills, Deaths, Assists, Obj Time, MVP) with points added in a clean, readable format. Fixed undefined game ID issue by showing 'pending' for game IDs not yet generated.
-7. **Result Embed Cleanup** - Simplified result channel embeds to show only image and title (removed footer and timestamp for cleaner display).
+7. **Result Embed Cleanup** - Simplified result channel embeds to show only image and title (removed footer and timestamp for cleaner display). Added purple color (#8943F9) to match other embeds.
 8. **MVP Display Update** - Changed MVP indicator in console log tables from ⭐ to "Yes" for better readability.
-9. **Tier Sort Option Added** - Added 'Tier' as a new sorting option in the leaderboard dropdown menu, allowing users to sort players by their tier ranking.
+9. **Tier Sort Option Added** - Added 'Tier' as a new sorting option in the leaderboard dropdown menu, allowing users to sort players by their tier ranking. When sorted by tier, the leaderboard displays tier names instead of points.
+10. **Enhanced Match Result Format** - Updated match result embeds with conditional formatting: non-zero point players show stats in backticks with signed point values (e.g., `K:73` `D:40` `+15 pts`), while zero-point players display plain text (e.g., K:54 D:44 0 pts).
 
 ## User Preferences
 - Logs should be displayed in table format for better readability
