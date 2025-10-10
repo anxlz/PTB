@@ -319,7 +319,17 @@ export class DiscordService {
               // Send all images with titles as embeds
               const dateTimeText = `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`;
 
-              for (const imageInfo of pendingResult.imageData) {
+              // Create a simple applied array for the table (without actual points if not calculated)
+              const applied = pendingResult.players.map((p: any, i: number) => ({
+                ign: p.player_name,
+                pts: 0, // Points not applied in sendresult, just showing stats
+                gameId: ''
+              }));
+              
+              const tableData = this.createMatchResultsTable(pendingResult.players, applied);
+
+              for (let i = 0; i < pendingResult.imageData.length; i++) {
+                const imageInfo = pendingResult.imageData[i];
                 const embed = new EmbedBuilder()
                   .setImage(imageInfo.url)
                   .setColor("#8943F9")
@@ -331,6 +341,11 @@ export class DiscordService {
                 // Add title if provided
                 if (imageInfo.title) {
                   embed.setTitle(imageInfo.title);
+                }
+                
+                // Add table data to the first image
+                if (i === 0 && tableData) {
+                  embed.setDescription(tableData);
                 }
 
                 await (channel as any).send({ embeds: [embed] });
@@ -578,18 +593,17 @@ export class DiscordService {
               gameIds.push(result.gameId);
             }
 
+            const tableData = this.createMatchResultsTable(players, applied);
+            
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded")
-              .setDescription(`Match result: **${matchResult}**`)
+              .setDescription(`Match result: **${matchResult}**\n\n${tableData}`)
               .addFields(
                 {
-                  name: "Points Applied",
+                  name: "Total Points",
                   value: applied
-                    .map(
-                      (a) =>
-                        `${a.ign}: ${a.pts > 0 ? "+" : ""}${a.pts} pts → **${a.total}** total`,
-                    )
-                    .join("\n"),
+                    .map((a) => `**${a.ign}**: ${a.total} pts`)
+                    .join(" • "),
                   inline: false,
                 },
                 {
@@ -759,17 +773,17 @@ export class DiscordService {
               });
             }
 
+            const tableData = this.createMatchResultsTable(players, applied);
+            
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded from Image")
+              .setDescription(`${tableData}`)
               .addFields(
                 {
-                  name: "Points Applied",
+                  name: "Total Points",
                   value: applied
-                    .map(
-                      (a) =>
-                        `${a.ign}: ${a.pts > 0 ? "+" : ""}${a.pts} pts → **${a.total}** total`,
-                    )
-                    .join("\n"),
+                    .map((a) => `**${a.ign}**: ${a.total} pts`)
+                    .join(" • "),
                   inline: false,
                 },
                 {
@@ -1993,6 +2007,35 @@ export class DiscordService {
     }
   }
 
+  // Helper method to create match results table
+  private createMatchResultsTable(players: any[], applied: any[]): string {
+    const lines = [];
+    lines.push("```");
+    lines.push("┌─────┬──────────────────┬───────┬───────┬───────┬─────────┬─────┬─────────┐");
+    lines.push("│ #   │ Player           │ Kills │ Death │ Assis │ ObjTime │ MVP │ Points  │");
+    lines.push("├─────┼──────────────────┼───────┼───────┼───────┼─────────┼─────┼─────────┤");
+    
+    for (let i = 0; i < Math.min(players.length, 5); i++) {
+      const p = players[i];
+      const a = applied[i];
+      const num = (i + 1).toString().padEnd(3);
+      const name = (p.player_name || 'Unknown').substring(0, 16).padEnd(16);
+      const kills = (p.kills || 0).toString().padEnd(5);
+      const deaths = (p.deaths || 0).toString().padEnd(5);
+      const assists = (p.assists || 0).toString().padEnd(5);
+      const objTime = (p.obj_time || 0).toString().padEnd(7);
+      const mvp = p.mvp ? '⭐  ' : '   ';
+      const points = a ? `${a.pts > 0 ? '+' : ''}${a.pts}`.padEnd(7) : '0'.padEnd(7);
+      
+      lines.push(`│ ${num} │ ${name} │ ${kills} │ ${deaths} │ ${assists} │ ${objTime} │ ${mvp} │ ${points} │`);
+    }
+    
+    lines.push("└─────┴──────────────────┴───────┴───────┴───────┴─────────┴─────┴─────────┘");
+    lines.push("```");
+    
+    return lines.join('\n');
+  }
+
   async logInvalid(msg: Message, imageUrl: string, reason: string) {
     this.logs.log("Invalid scoreboard:", reason, imageUrl);
     try {
@@ -2048,29 +2091,18 @@ export class DiscordService {
         tags: new Map(),
       });
 
+      const tableData = this.createMatchResultsTable(players, applied);
+      
       const embed = new EmbedBuilder()
         .setTitle("✅ Match Recorded")
         .setDescription(
-          `Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**`,
+          `Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**\n\n${tableData}`,
         )
         .addFields(
           {
-            name: "Players",
-            value: players
-              .map(
-                (p, i) =>
-                  `**${i + 1}.** ${p.player_name} — K:${p.kills} D:${p.deaths} A:${p.assists}`,
-              )
-              .join("\n"),
-            inline: false,
-          },
-          {
-            name: "Pending Points",
+            name: "Game IDs (for /editgame)",
             value: applied
-              .map(
-                (a, i) =>
-                  `**${i + 1}.** ${a.ign}: ${a.pts > 0 ? "+" : ""}${a.pts} pts`,
-              )
+              .map((a, i) => `**${i + 1}.** ${a.ign}: \`${a.gameId}\``)
               .join("\n"),
             inline: false,
           },
