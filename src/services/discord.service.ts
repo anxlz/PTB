@@ -328,16 +328,9 @@ export class DiscordService {
               }
 
               // Send all images with titles as embeds (image and title only)
-              const dateTimeText = `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`;
-
               for (let i = 0; i < pendingResult.imageData.length; i++) {
                 const imageInfo = pendingResult.imageData[i];
                 const embed = new EmbedBuilder()
-                  .setColor("#8943F9")
-                  .setFooter({
-                    text: dateTimeText,
-                  })
-                  .setTimestamp()
                   .setImage(imageInfo.url);
 
                 // Add title if provided
@@ -2200,7 +2193,7 @@ export class DiscordService {
         Deaths: p.deaths,
         Assists: p.assists,
         "Obj Time": p.obj_time,
-        MVP: p.mvp ? "⭐" : "",
+        MVP: p.mvp ? "Yes" : "",
       })),
     );
     try {
@@ -2483,6 +2476,7 @@ export class DiscordService {
         kills: "Kills",
         objective_time: "Obj Time",
         mvp: "MVP",
+        tier: "Tier",
       };
       const sortDisplay = sortDisplayNames[this.currentSortBy] || "Points";
 
@@ -2546,6 +2540,13 @@ export class DiscordService {
             value: "mvp",
             emoji: "⭐",
             default: this.currentSortBy === "mvp",
+          },
+          {
+            label: "Tier",
+            description: "Sort by tier ranking",
+            value: "tier",
+            emoji: "🎖️",
+            default: this.currentSortBy === "tier",
           },
         ]);
 

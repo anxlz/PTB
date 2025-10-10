@@ -36,6 +36,15 @@ export class RenderService {
       sortedPlayers.sort((a, b) => this.getTotalAssists(b) - this.getTotalAssists(a));
     } else if (sortBy === "mvp") {
       sortedPlayers.sort((a, b) => this.getMVPCount(b) - this.getMVPCount(a));
+    } else if (sortBy === "tier") {
+      sortedPlayers.sort((a, b) => {
+        if (!tierRoles || tierRoles.length === 0) return 0;
+        const tierA = tierRoles.find(t => t.name === a.currentTier);
+        const tierB = tierRoles.find(t => t.name === b.currentTier);
+        const pointsA = tierA?.pointsRequired || 0;
+        const pointsB = tierB?.pointsRequired || 0;
+        return pointsB - pointsA;
+      });
     }
 
     // bg
@@ -258,6 +267,15 @@ export class RenderService {
         sortedPlayers.sort((a, b) => this.getTotalAssists(b) - this.getTotalAssists(a));
       } else if (sortBy === "mvp") {
         sortedPlayers.sort((a, b) => this.getMVPCount(b) - this.getMVPCount(a));
+      } else if (sortBy === "tier") {
+        sortedPlayers.sort((a, b) => {
+          if (!tierRoles || tierRoles.length === 0) return 0;
+          const tierA = tierRoles.find(t => t.name === a.currentTier);
+          const tierB = tierRoles.find(t => t.name === b.currentTier);
+          const pointsA = tierA?.pointsRequired || 0;
+          const pointsB = tierB?.pointsRequired || 0;
+          return pointsB - pointsA;
+        });
       }
 
       // bg
