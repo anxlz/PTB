@@ -6,5 +6,36 @@
     "813334324781907998",
     "813901192676638760",
     "813008075052810290"
-  ]
+  ],
+  "tierRoles": [
+    {
+      "name": "Tier S",
+      "roleId": "812981014455779349",
+      "pointsRequired": 400
+    },
+    {
+      "name": "Tier A",
+      "roleId": "812941157834424390",
+      "pointsRequired": 250
+    },
+    {
+      "name": "Tier B",
+      "roleId": "812940896810696754",
+      "pointsRequired": 125
+    },
+    {
+      "name": "Tier C",
+      "roleId": "812941577877192714",
+      "pointsRequired": 50
+    },
+    {
+      "name": "Tier D",
+      "roleId": "812941767715979265",
+      "pointsRequired": 20
+    }
+  ],
+  "leaderboardBackground": {
+    "type": "default"
+  },
+  "ocrProvider": "google"
 }

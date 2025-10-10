@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "liquid-force-423716-h4",
+  "private_key_id": "4756f2e7dd54b2e94225a10a6c928586c04a41f5",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCktywHo1PQ8toz\nYdzixWW9JjRTMDX5zk5BEOur5ZzIlMw0rC9Wu0da8A5ISGgbkzEVZME9Xcotqhxi\nMCpMgvHbjMTQEyKkZ0YiAX/fld0Duv3g61cGmjnB0L1Lq+sVZ1BWZpwQ5b35AQ0n\ntsrhAUxT0pIOSeS+EXiFTv7QnJ1W97DhsMY/4NVKTgSMAhMCQo7eyNAvD//mBdbB\n9TJ5EcmYRPFfk/1ykPOVSZUU1h6tQDBKMMC3I2Dp5sbIPz6w2YuX6QiQb5lLvxMY\ntJEd7huHSlbL4AoUcLU6lt0dA3buxDC5Evf3V/QMhSWNDsqQ/aL1SFxRhCwkHZfT\nIZFDQ5ejAgMBAAECggEAHBmluM3b1DdCE2b8JHHRqAG3BoQgiTPxdLc6xXIgG7YK\n2mePkefURgbTIPC9Vgr34jL0po/0GHM/cV7PMItcUHzE7Mx+6fY2aEHCO3YZJPRH\nMJJln9o6xT5jtN+o9NdRxNOvh1ByZuMPh/luxhEPIPO4+BgSHnzjhzaRUSyOyRGl\nZDu7NaWrObrK+PklSaJ+g84xxcFAxdxkcAbF8jBczBHePQCB/kfMUG6pt1sokRf4\na2NjHDwHG4nPFpFiY8NeiqsiVYLleMHyuFMthAfB9OoExnk5qKCFOwMk0MHuyYxI\n38mHjhUte6oQIx8wkkBYbEY+i6HHQQ4raD/4MGGhoQKBgQDX0RZgVNjQAbT+BY4Z\nAOpji9MEk/ALPoaijfFTHe5sAUUyyRtg8W4PDNhvrU8OjjBGLyD6N2wceDroj/EB\nCl0hoZ9S2AGzTl1RAuW1640WCA0i5Qfztp9ttySaoBXduX7a71boeMugeUQeAA8P\nHHtCQgxa3xVcZi74oRmyxFKzwwKBgQDDYle2Pls4Rw1B7OcqW3jW/7x1ng4YarOY\nzZSd1ktJbjoi4TCcn6+JEMtPpiGBS6RMWTs+0ePc5vmCR6LEHv+bVq4oscW+P50B\nMc1NiijskdfsyKeFEMDmWWkJQloVXhg09qkmtZZUuUMSZlRyXoTEOB/zEg1LtctC\nHvXZv4auoQKBgQC+yvfvPdNXQMsTbzHKZQbR7oElIOwr5KD+AGKCSonHLfBRD32G\n3Kmh4IdPY3XqtkVzJqMO0gRfvuLFSsuTUeg3nTzO7mvCatsQjXEqvQ1DluaWHMhE\n6wRS6IARusjZ9e1x+/lnF7NdMRfJNeAaSeGmF+H4TBQEVcncv/+KDQnYJQKBgQC5\nu9bdq9FTYle7/9SQc3wgBePFe4ayt1wbOfK5SGkxWNNzLNblTPe1OH3NLYRUQO/i\nlEC5qxUNfZRawHZ+MWmS5YeRr8zm2doKtKkRuPDGUq4MrYJyAEcfsocjAixYe6ZP\nUtvhrGVIDQUxjI1iW2+iiCf3DYYOHrcmGABmCqehgQKBgC3tZ0iOCwvseBVbttHX\nZcxeWHhVoKdtm+ha2008p0KhKNw8AMUCY/RI/5G1+DtHOgPZMfMjAwodi97Soy1d\n9SPUXNmcyNPQ2Bg3PtiyBF3BdweFLLHcA0y3Shy0k1YkxgbYDU7zfYnj7k27g0Aa\nXjwxmuilARJTxLUjbekHUUhp\n-----END PRIVATE KEY-----\n",
+  "client_email": "tierbot@liquid-force-423716-h4.iam.gserviceaccount.com",
+  "client_id": "103913827867312292297",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/tierbot%40liquid-force-423716-h4.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
