@@ -16,11 +16,11 @@ None specified yet.
 - **Runtime**: Node.js 20 with ts-node
 
 ### Core Features
-- **Automatic Score Tracking**: Monitors multiple Discord channels for screenshot uploads, extracts text using Tesseract.js, parses scoreboard data with Groq AI, assigns performance-based points, updates the leaderboard, and logs results. Includes 2x image upscaling and noise reduction for enhanced OCR quality.
-- **Slash Commands**: Comprehensive set of commands for leaderboard display, player management (IGN linking, adding/editing/removing points, blacklisting, hiding), game record editing, and manual score recording.
-- **Leaderboard System**: Persistent JSON storage for player data, paginated display, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP), custom rendered images with Discord avatars, and visual indicators for top players.
+- **Automatic Score Tracking**: Monitors multiple Discord channels for screenshot uploads, extracts text using Tesseract.js (blue team only, 5 players), parses scoreboard data with Groq AI, assigns performance-based points, updates the leaderboard, and logs both results and OCR text to designated channels. Includes 2x image upscaling and noise reduction for enhanced OCR quality. OCR prompt includes "do not root change" instruction for accuracy.
+- **Slash Commands**: Comprehensive set of commands for leaderboard display, player management (IGN linking, adding/editing/removing points, blacklisting, hiding), game record editing, manual score recording, and animation toggle.
+- **Leaderboard System**: Persistent JSON storage for player data, paginated display with tier grouping and colored backgrounds, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP), custom rendered images with Discord avatars, and visual indicators for top players. Supports both static images and animated GIFs (infrastructure in place).
 - **24/7 Uptime Support**: Includes an HTTP server with a `/health` endpoint for external monitoring services like UptimeRobot to ensure continuous operation.
-- **Enhanced Match Recording Output**: All match recording methods (automatic, manual, image-based) display results in formatted embeds with unique game IDs for easier tracking and editing.
+- **Enhanced Match Recording Output**: All match recording methods (automatic, manual, image-based) display results in formatted embeds with unique game IDs for easier tracking and editing. All embeds use consistent color code #8943F9.
 
 ### UI/UX Decisions
 - Leaderboard uses custom rendered images with Discord avatars, gold/silver/bronze frames for top ranks.
@@ -33,6 +33,7 @@ None specified yet.
 - **Persistent JSON Storage**: Simple, file-based storage for player points and game history.
 - **Robust Image Processing**: Implements pre-processing steps like upscaling and noise reduction for reliable OCR.
 - **Scalable Monitoring**: Health endpoint allows integration with external services for continuous uptime.
+- **Performance Optimization**: Tier roles caching in memory with 5-minute TTL to reduce disk reads and improve performance.
 
 ## External Dependencies
 
