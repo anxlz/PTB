@@ -32,6 +32,14 @@ logs/
 
 # Database
 src/database/points.json
+src/database/config.json
+
+# Credentials
+credentials/
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
 
 # Temporary files
 *.tmp
