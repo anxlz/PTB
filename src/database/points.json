@@ -2,7 +2,7 @@
   {
     "discordId": "163780855674699776",
     "ign": "AnxiL",
-    "points": 80,
+    "points": 70,
     "history": [
       {
         "gameId": "game_1760063857374_bs44iipzj",
@@ -12,8 +12,321 @@
           "by": "163780855674699776"
         },
         "time": "2025-10-10T02:37:37.374Z"
+      },
+      {
+        "gameId": "game_1760067380317_96c7xst5m",
+        "pts": -10,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@1343214180366418022>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0,
+              "mvp": true
+            },
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-10T03:36:20.317Z"
       }
     ],
     "currentTier": "Tier C"
+  },
+  {
+    "discordId": "1343214180366418022",
+    "ign": "<@1343214180366418022>",
+    "points": -10,
+    "history": [
+      {
+        "gameId": "game_1760067380316_bvamofrfa",
+        "pts": -10,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@1343214180366418022>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0,
+              "mvp": true
+            },
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-10T03:36:20.316Z"
+      }
+    ]
+  },
+  {
+    "discordId": "568474094157168640",
+    "ign": "<@568474094157168640>",
+    "points": -10,
+    "history": [
+      {
+        "gameId": "game_1760067380326_fm212hnzy",
+        "pts": -10,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@1343214180366418022>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0,
+              "mvp": true
+            },
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-10T03:36:20.326Z"
+      }
+    ]
+  },
+  {
+    "discordId": "560133731248242698",
+    "ign": "<@560133731248242698>",
+    "points": -10,
+    "history": [
+      {
+        "gameId": "game_1760067380341_r4ng6ofjs",
+        "pts": -10,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@1343214180366418022>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0,
+              "mvp": true
+            },
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-10T03:36:20.341Z"
+      }
+    ]
+  },
+  {
+    "discordId": "1350130325329805353",
+    "ign": "<@1350130325329805353>",
+    "points": -10,
+    "history": [
+      {
+        "gameId": "game_1760067380350_7oowkg5b4",
+        "pts": -10,
+        "meta": {
+          "source": "manual_record",
+          "by": "163780855674699776",
+          "raw": [
+            {
+              "player_name": "<@1343214180366418022>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0,
+              "mvp": true
+            },
+            {
+              "player_name": "<@163780855674699776>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@568474094157168640>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@560133731248242698>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            },
+            {
+              "player_name": "<@1350130325329805353>",
+              "kills": 10,
+              "deaths": 40,
+              "assists": 30,
+              "negative": 1,
+              "obj_time": 120,
+              "rating": 0
+            }
+          ]
+        },
+        "time": "2025-10-10T03:36:20.350Z"
+      }
+    ]
   }
 ]

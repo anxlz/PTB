@@ -65,6 +65,7 @@ export class DiscordService {
       imageData: { url: string; title: string | null }[];
       interactionId: string;
       pointsError?: boolean;
+      pointsDecisions?: any[];
     }
   > = new Map();
 
@@ -109,7 +110,7 @@ export class DiscordService {
 
   private async getOCRService() {
     const provider = this.config.getOCRProvider();
-    if (provider === 'google' && this.googleVision.isAvailable()) {
+    if (provider === "google" && this.googleVision.isAvailable()) {
       return this.googleVision;
     }
     return this.ocr;
@@ -180,8 +181,14 @@ export class DiscordService {
         }
 
         // Mark 1st place as MVP (first in pointsDecisions is 1st place)
-        if (pointsDecisions && pointsDecisions.length > 0 && players.length > 0) {
-          const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+        if (
+          pointsDecisions &&
+          pointsDecisions.length > 0 &&
+          players.length > 0
+        ) {
+          const firstPlayer = players.find(
+            (p) => p.player_name === pointsDecisions[0].player_name,
+          );
           if (firstPlayer) {
             firstPlayer.mvp = true;
           }
@@ -190,10 +197,10 @@ export class DiscordService {
         // prepare points but don't apply yet - wait for tagging
         const applied = [];
         for (const pd of pointsDecisions) {
-          applied.push({ 
-            ign: pd.player_name, 
+          applied.push({
+            ign: pd.player_name,
             pts: Number(pd.points) || 0,
-            gameId: 'pending'
+            gameId: "pending",
           });
         }
 
@@ -324,13 +331,18 @@ export class DiscordService {
               const dateTimeText = `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`;
 
               // Create a simple applied array for display (without actual points if not calculated)
-              const applied = pendingResult.players.map((p: any, i: number) => ({
-                ign: p.player_name,
-                pts: undefined,
-                gameId: ''
-              }));
-              
-              const matchLines = this.createMatchResultsLines(pendingResult.players, applied);
+              const applied = pendingResult.players.map(
+                (p: any, i: number) => ({
+                  ign: p.player_name,
+                  pts: undefined,
+                  gameId: "",
+                }),
+              );
+
+              const matchLines = await this.createMatchResultsLines(
+                pendingResult.players,
+                applied,
+              );
 
               for (let i = 0; i < pendingResult.imageData.length; i++) {
                 const imageInfo = pendingResult.imageData[i];
@@ -345,7 +357,7 @@ export class DiscordService {
                 if (imageInfo.title) {
                   embed.setTitle(imageInfo.title);
                 }
-                
+
                 // Add match data and image to the first embed
                 if (i === 0) {
                   if (matchLines) {
@@ -357,6 +369,82 @@ export class DiscordService {
                 }
 
                 await (channel as any).send({ embeds: [embed] });
+              }
+
+              // Log to log channel with tagging buttons
+              if (this.logChannelId && pendingResult.pointsDecisions && pendingResult.pointsDecisions.length > 0) {
+                try {
+                  const logChannel = await this.client.channels.fetch(this.logChannelId);
+                  if (logChannel && "send" in logChannel) {
+                    // Generate unique match ID
+                    const matchId = Date.now().toString();
+                    
+                    // Prepare applied array from point decisions
+                    const appliedForTagging = pendingResult.pointsDecisions.map((pd: any) => ({
+                      ign: pd.player_name,
+                      pts: Number(pd.points) || 0,
+                      gameId: 'pending'
+                    }));
+
+                    // Store pending match data for tagging
+                    this.pendingMatches.set(matchId, {
+                      players: pendingResult.players,
+                      applied: appliedForTagging,
+                      messageUrl: `Sent to <#${channelId}>`,
+                      imageUrl: pendingResult.imageData[0].url,
+                      tags: new Map(),
+                    });
+
+                    const tagMatchLines = await this.createMatchResultsLines(pendingResult.players, appliedForTagging);
+                    
+                    const gameIdsText = appliedForTagging
+                      .map((a: any, i: number) => `**${i + 1}.** ${a.ign}: \`${a.gameId || 'pending'}\``)
+                      .join("\n");
+
+                    const tagEmbed = new EmbedBuilder()
+                      .setTitle("✅ Scoreboard Sent - Tag Players")
+                      .setDescription(
+                        `Sent to: <#${channelId}>\n\n**Click buttons below to tag players (1-5):**\n\n${tagMatchLines}`,
+                      )
+                      .addFields({
+                        name: "Game IDs (for /editgame)",
+                        value: gameIdsText,
+                        inline: false,
+                      })
+                      .setImage(pendingResult.imageData[0].url)
+                      .setColor(0x8943f9)
+                      .setTimestamp();
+
+                    // Create 5 tagging buttons
+                    const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = await import("discord.js");
+                    const tagRow = new ActionRowBuilder().addComponents(
+                      new ButtonBuilder()
+                        .setCustomId(`tag_1_${matchId}`)
+                        .setLabel("1️⃣ 1st")
+                        .setStyle(ButtonStyle.Secondary),
+                      new ButtonBuilder()
+                        .setCustomId(`tag_2_${matchId}`)
+                        .setLabel("2️⃣ 2nd")
+                        .setStyle(ButtonStyle.Secondary),
+                      new ButtonBuilder()
+                        .setCustomId(`tag_3_${matchId}`)
+                        .setLabel("3️⃣ 3rd")
+                        .setStyle(ButtonStyle.Secondary),
+                      new ButtonBuilder()
+                        .setCustomId(`tag_4_${matchId}`)
+                        .setLabel("4️⃣ 4th")
+                        .setStyle(ButtonStyle.Secondary),
+                      new ButtonBuilder()
+                        .setCustomId(`tag_5_${matchId}`)
+                        .setLabel("5️⃣ 5th")
+                        .setStyle(ButtonStyle.Secondary),
+                    );
+
+                    await (logChannel as any).send({ embeds: [tagEmbed], components: [tagRow] });
+                  }
+                } catch (err) {
+                  this.logger.error("Failed to log tagging buttons", err);
+                }
               }
 
               // Clean up
@@ -571,15 +659,21 @@ export class DiscordService {
           try {
             const pointsDecisions =
               await this.groq.decidePointsForPlayers(players);
-            
+
             // Mark 1st place as MVP
-            if (pointsDecisions && pointsDecisions.length > 0 && players.length > 0) {
-              const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+            if (
+              pointsDecisions &&
+              pointsDecisions.length > 0 &&
+              players.length > 0
+            ) {
+              const firstPlayer = players.find(
+                (p) => p.player_name === pointsDecisions[0].player_name,
+              );
               if (firstPlayer) {
                 firstPlayer.mvp = true;
               }
             }
-            
+
             const applied = [];
             const gameIds = [];
             for (const pd of pointsDecisions) {
@@ -601,11 +695,13 @@ export class DiscordService {
               gameIds.push(result.gameId);
             }
 
-            const matchLines = this.createMatchResultsLines(players, applied);
-            
+            const matchLines = await this.createMatchResultsLines(players, applied);
+
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded")
-              .setDescription(`Match result: **${matchResult}**\n\n${matchLines}`)
+              .setDescription(
+                `Match result: **${matchResult}**\n\n${matchLines}`,
+              )
               .addFields(
                 {
                   name: "Total Points",
@@ -754,8 +850,14 @@ export class DiscordService {
             }
 
             // Mark 1st place as MVP
-            if (pointsDecisions && pointsDecisions.length > 0 && players.length > 0) {
-              const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+            if (
+              pointsDecisions &&
+              pointsDecisions.length > 0 &&
+              players.length > 0
+            ) {
+              const firstPlayer = players.find(
+                (p) => p.player_name === pointsDecisions[0].player_name,
+              );
               if (firstPlayer) {
                 firstPlayer.mvp = true;
               }
@@ -781,8 +883,8 @@ export class DiscordService {
               });
             }
 
-            const matchLines = this.createMatchResultsLines(players, applied);
-            
+            const matchLines = await this.createMatchResultsLines(players, applied);
+
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded from Image")
               .setDescription(`${matchLines}`)
@@ -854,7 +956,6 @@ export class DiscordService {
               return;
             }
 
-
             // Extract scoreboard
             const players = await this.groq.extractScoreboard(ocrText);
             if (!players || players.length === 0) {
@@ -881,10 +982,14 @@ export class DiscordService {
             try {
               pointsDecisions = await this.groq.decidePointsForPlayers(players);
               if (!pointsDecisions) {
-                this.logger.warn("Could not calculate points, continuing without points");
+                this.logger.warn(
+                  "Could not calculate points, continuing without points",
+                );
                 pointsError = true;
               } else if (pointsDecisions && pointsDecisions.length > 0) {
-                const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+                const firstPlayer = players.find(
+                  (p) => p.player_name === pointsDecisions[0].player_name,
+                );
                 if (firstPlayer) {
                   firstPlayer.mvp = true;
                 }
@@ -894,7 +999,7 @@ export class DiscordService {
               pointsError = true;
             }
 
-            // Store pending result data with all images
+            // Store pending result data with all images and point decisions
             const resultId = Date.now().toString();
             this.pendingResults.set(resultId, {
               players,
@@ -902,6 +1007,7 @@ export class DiscordService {
               imageData: imageData,
               interactionId: interaction.id,
               pointsError,
+              pointsDecisions: pointsDecisions || [],
             });
 
             // Get results channels and prepare options
@@ -953,7 +1059,9 @@ export class DiscordService {
               selectMenu,
             );
 
-            const warningMsg = pointsError ? "\n⚠️ Point calculation failed, but you can still send the results." : "";
+            const warningMsg = pointsError
+              ? "\n⚠️ Point calculation failed, but you can still send the results."
+              : "";
             await interaction.editReply({
               content: `✅ ${imageData.length} image(s) processed! Select a results channel to send the scoreboard:${warningMsg}`,
               components: [row],
@@ -962,21 +1070,28 @@ export class DiscordService {
             // Log OCR text to log channel with formatted match results
             if (this.logChannelId) {
               try {
-                const logChannel = await this.client.channels.fetch(this.logChannelId);
+                const logChannel = await this.client.channels.fetch(
+                  this.logChannelId,
+                );
                 if (logChannel && "send" in logChannel) {
-                  const applied = players.map((p: any) => ({ 
-                    ign: p.player_name, 
-                    pts: undefined 
+                  const applied = players.map((p: any) => ({
+                    ign: p.player_name,
+                    pts: undefined,
                   }));
-                  const matchLines = this.createMatchResultsLines(players, applied);
-                  
+                  const matchLines = await this.createMatchResultsLines(
+                    players,
+                    applied,
+                  );
+
                   const ocrEmbed = new EmbedBuilder()
                     .setTitle("📝 OCR Text Extracted")
                     .setDescription(matchLines)
                     .setImage(imageData[0].url)
                     .setColor(0x8943f9)
                     .setTimestamp()
-                    .setFooter({ text: `Requested by ${interaction.user.tag}` });
+                    .setFooter({
+                      text: `Requested by ${interaction.user.tag}`,
+                    });
                   await (logChannel as any).send({ embeds: [ocrEmbed] });
                 }
               } catch (err) {
@@ -1218,11 +1333,18 @@ export class DiscordService {
             return;
           }
 
-          const tiers: Array<{ name: string; roleId: string; pointsRequired: number }> = [];
+          const tiers: Array<{
+            name: string;
+            roleId: string;
+            pointsRequired: number;
+          }> = [];
           for (let i = 1; i <= 5; i++) {
             const role = interaction.options.getRole(`role${i}`, i === 1);
-            const points = interaction.options.getInteger(`points${i}`, i === 1);
-            
+            const points = interaction.options.getInteger(
+              `points${i}`,
+              i === 1,
+            );
+
             if (role && points !== null) {
               tiers.push({
                 name: role.name,
@@ -1233,7 +1355,7 @@ export class DiscordService {
           }
 
           this.config.setTierRoles(tiers);
-          
+
           // Invalidate tier roles cache
           this.tierRolesCache = null;
 
@@ -1257,11 +1379,13 @@ export class DiscordService {
             return;
           }
 
-          const provider = interaction.options.getString("provider", true) as 'tesseract' | 'google';
+          const provider = interaction.options.getString("provider", true) as
+            | "tesseract"
+            | "google";
           this.config.setOCRProvider(provider);
-          
+
           await interaction.reply({
-            content: `✅ OCR provider switched to: **${provider === 'tesseract' ? 'Tesseract (Local)' : 'Google Cloud Vision'}**`,
+            content: `✅ OCR provider switched to: **${provider === "tesseract" ? "Tesseract (Local)" : "Google Cloud Vision"}**`,
             ephemeral: true,
           });
         } else if (name === "changebackground") {
@@ -1273,11 +1397,14 @@ export class DiscordService {
             return;
           }
 
-          const type = interaction.options.getString("type", true) as 'default' | 'url' | 'image';
+          const type = interaction.options.getString("type", true) as
+            | "default"
+            | "url"
+            | "image";
           const value = interaction.options.getString("value", false);
           const image = interaction.options.getAttachment("image", false);
 
-          if (type === 'url' && !value) {
+          if (type === "url" && !value) {
             await interaction.reply({
               content: "❌ Please provide a URL when using URL type.",
               ephemeral: true,
@@ -1285,7 +1412,7 @@ export class DiscordService {
             return;
           }
 
-          if (type === 'image' && !image) {
+          if (type === "image" && !image) {
             await interaction.reply({
               content: "❌ Please upload an image when using image type.",
               ephemeral: true,
@@ -1294,14 +1421,19 @@ export class DiscordService {
           }
 
           const background = {
-            type: type as 'default' | 'url' | 'uploaded',
-            value: type === 'url' ? value : type === 'image' ? image?.url : undefined,
+            type: type as "default" | "url" | "uploaded",
+            value:
+              type === "url"
+                ? value
+                : type === "image"
+                  ? image?.url
+                  : undefined,
           };
 
           this.config.setLeaderboardBackground(background);
 
           await interaction.reply({
-            content: `✅ Leaderboard background changed to: **${type}**${background.value ? `\n${background.value}` : ''}`,
+            content: `✅ Leaderboard background changed to: **${type}**${background.value ? `\n${background.value}` : ""}`,
             ephemeral: true,
           });
 
@@ -1316,12 +1448,17 @@ export class DiscordService {
             return;
           }
 
-          const mode = interaction.options.getString("mode", true) as 'static' | 'animated';
+          const mode = interaction.options.getString("mode", true) as
+            | "static"
+            | "animated";
           this.config.setAnimationMode(mode);
-          
-          const modeText = mode === 'static' ? 'Static Image' : 'Animated GIF (with glowing avatars)';
+
+          const modeText =
+            mode === "static"
+              ? "Static Image"
+              : "Animated GIF (with glowing avatars)";
           await interaction.reply({
-            content: `✅ Leaderboard display mode changed to: **${modeText}**${mode === 'animated' ? '\n\n✨ Top 3 players will have glowing avatars based on their rank colors!' : ''}`,
+            content: `✅ Leaderboard display mode changed to: **${modeText}**${mode === "animated" ? "\n\n✨ Top 3 players will have glowing avatars based on their rank colors!" : ""}`,
             ephemeral: true,
           });
 
@@ -1369,12 +1506,15 @@ export class DiscordService {
                 const rolesToRemove = tiers
                   .filter((t) => t.roleId !== assignedRoleId)
                   .map((t) => t.roleId);
-                
+
                 await member.roles.remove(rolesToRemove);
                 await member.roles.add(assignedRoleId);
               }
             } catch (err) {
-              this.logger.error(`Failed to assign tier role to ${player.discordId}`, err);
+              this.logger.error(
+                `Failed to assign tier role to ${player.discordId}`,
+                err,
+              );
             }
           }
         }
@@ -2002,7 +2142,8 @@ export class DiscordService {
         },
         {
           name: "toggleanimation",
-          description: "Toggle between static images and animated leaderboard (Admin only)",
+          description:
+            "Toggle between static images and animated leaderboard (Admin only)",
           default_member_permissions: "0",
           options: [
             {
@@ -2012,7 +2153,10 @@ export class DiscordService {
               required: true,
               choices: [
                 { name: "Static Image", value: "static" },
-                { name: "Animated GIF (with glowing avatars)", value: "animated" },
+                {
+                  name: "Animated GIF (with glowing avatars)",
+                  value: "animated",
+                },
               ],
             },
           ],
@@ -2028,24 +2172,50 @@ export class DiscordService {
     }
   }
 
-  // Helper method to create match results text lines
-  private createMatchResultsLines(players: any[], applied: any[]): string {
-    const lines = [];
+  // Helper method to resolve player display name from IGN or Discord ID
+  private async resolvePlayerName(playerName: string): Promise<string> {
+    if (!playerName) return "Unknown";
     
+    // Check if playerName is a Discord mention or ID
+    const mentionMatch = playerName.match(/^<@!?(\d+)>$/);
+    const isDiscordId = /^\d{17,19}$/.test(playerName);
+    
+    if (mentionMatch || isDiscordId) {
+      const userId = mentionMatch ? mentionMatch[1] : playerName;
+      try {
+        const user = await this.client.users.fetch(userId);
+        return user.displayName || user.username;
+      } catch (err) {
+        return "Unknown";
+      }
+    }
+    
+    return playerName;
+  }
+
+  // Helper method to create match results text lines
+  private async createMatchResultsLines(players: any[], applied: any[]): Promise<string> {
+    const lines = [];
+
     for (let i = 0; i < Math.min(players.length, 5); i++) {
       const p = players[i];
       const a = applied[i];
       const mvp = p.mvp ? ':star: ' : '';
-      const points = a && a.pts !== undefined ? ` — ${a.pts > 0 ? '+' : ''}${a.pts} pts` : '';
+      const points =
+        a && a.pts !== undefined
+          ? ` — ${a.pts > 0 ? "+" : ""}${a.pts} pts`
+          : "";
       
+      const displayName = await this.resolvePlayerName(p.player_name);
+
       lines.push(
-        `${i + 1}. ${mvp}${p.player_name || 'Unknown'} — ` +
-        `K:${p.kills || 0} D:${p.deaths || 0} A:${p.assists || 0} ` +
-        `Obj:${p.obj_time || 0}${points}`
+        `${i + 1}. ${mvp}${displayName} — ` +
+          `K:${p.kills || 0} D:${p.deaths || 0} A:${p.assists || 0} ` +
+          `Obj:${p.obj_time || 0}${points}`,
       );
     }
-    
-    return lines.map(line => `\`\`\`${line}\`\`\``).join('\n');
+
+    return lines.map((line) => `\`\`\`${line}\`\`\``).join("\n");
   }
 
   async logInvalid(msg: Message, imageUrl: string, reason: string) {
@@ -2078,14 +2248,16 @@ export class DiscordService {
     applied: any[],
   ) {
     this.logs.info("Match recorded (pending tagging)");
-    this.logs.logTable(players.map(p => ({
-      Name: p.player_name,
-      Kills: p.kills,
-      Deaths: p.deaths,
-      Assists: p.assists,
-      'Obj Time': p.obj_time,
-      MVP: p.mvp ? '⭐' : ''
-    })));
+    this.logs.logTable(
+      players.map((p) => ({
+        Name: p.player_name,
+        Kills: p.kills,
+        Deaths: p.deaths,
+        Assists: p.assists,
+        "Obj Time": p.obj_time,
+        MVP: p.mvp ? "⭐" : "",
+      })),
+    );
     try {
       if (!this.logChannelId) return;
       const ch = await this.client.channels.fetch(this.logChannelId);
@@ -2103,24 +2275,22 @@ export class DiscordService {
         tags: new Map(),
       });
 
-      const matchLines = this.createMatchResultsLines(players, applied);
-      
+      const matchLines = await this.createMatchResultsLines(players, applied);
+
       const gameIdsText = applied
-        .map((a, i) => `**${i + 1}.** ${a.ign}: \`${a.gameId || 'pending'}\``)
+        .map((a, i) => `**${i + 1}.** ${a.ign}: \`${a.gameId || "pending"}\``)
         .join("\n");
-      
+
       const embed = new EmbedBuilder()
         .setTitle("✅ Match Recorded")
         .setDescription(
           `Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**\n\n${matchLines}`,
         )
-        .addFields(
-          {
-            name: "Game IDs (for /editgame)",
-            value: gameIdsText,
-            inline: false,
-          },
-        )
+        .addFields({
+          name: "Game IDs (for /editgame)",
+          value: gameIdsText,
+          inline: false,
+        })
         .setImage(imageUrl)
         .setColor(0x8943f9)
         .setTimestamp();
@@ -2173,7 +2343,9 @@ export class DiscordService {
         if (!pointsData) continue;
 
         // Find the player data and mark 1st place as MVP
-        const playerData = pendingMatch.players.find(p => p.player_name === pointsData.ign);
+        const playerData = pendingMatch.players.find(
+          (p) => p.player_name === pointsData.ign,
+        );
         if (playerData && rank === 1) {
           playerData.mvp = true;
         }
@@ -2241,14 +2413,16 @@ export class DiscordService {
     applied: any[],
   ) {
     this.logs.success("Match recorded");
-    this.logs.logTable(players.map(p => ({
-      Name: p.player_name,
-      Kills: p.kills,
-      Deaths: p.deaths,
-      Assists: p.assists,
-      'Obj Time': p.obj_time,
-      MVP: p.mvp ? '⭐' : ''
-    })));
+    this.logs.logTable(
+      players.map((p) => ({
+        Name: p.player_name,
+        Kills: p.kills,
+        Deaths: p.deaths,
+        Assists: p.assists,
+        "Obj Time": p.obj_time,
+        MVP: p.mvp ? "⭐" : "",
+      })),
+    );
     try {
       if (!this.logChannelId) return;
       const ch = await this.client.channels.fetch(this.logChannelId);
@@ -2316,38 +2490,43 @@ export class DiscordService {
       this.currentPage = Math.min(this.currentPage, totalPages);
       // Use cached tier roles if available and not expired
       let tierRoles;
-      if (this.tierRolesCache && (Date.now() - this.tierRolesCache.timestamp < this.TIER_CACHE_DURATION)) {
+      if (
+        this.tierRolesCache &&
+        Date.now() - this.tierRolesCache.timestamp < this.TIER_CACHE_DURATION
+      ) {
         tierRoles = this.tierRolesCache.roles;
       } else {
         tierRoles = this.config.getTierRoles();
         this.tierRolesCache = { roles: tierRoles, timestamp: Date.now() };
       }
-      
+
       // Assign tier roles before rendering to ensure currentTier is set
       if (tierRoles && tierRoles.length > 0) {
         await this.assignTierRoles();
         this.cachePlayers = this.points.getLeaderboard();
       }
-      
+
       // Check animation mode and render accordingly
       const animationMode = this.config.getAnimationMode();
-      const buffer = animationMode === 'animated'
-        ? await this.renderer.renderAnimatedLeaderboard(
-            this.cachePlayers,
-            this.currentPage,
-            this.client,
-            this.currentSortBy,
-            tierRoles,
-          )
-        : await this.renderer.renderLeaderboardImage(
-            this.cachePlayers,
-            this.currentPage,
-            this.client,
-            this.currentSortBy,
-            tierRoles,
-          );
-      
-      const fileName = animationMode === 'animated' ? 'leaderboard.gif' : 'leaderboard.png';
+      const buffer =
+        animationMode === "animated"
+          ? await this.renderer.renderAnimatedLeaderboard(
+              this.cachePlayers,
+              this.currentPage,
+              this.client,
+              this.currentSortBy,
+              tierRoles,
+            )
+          : await this.renderer.renderLeaderboardImage(
+              this.cachePlayers,
+              this.currentPage,
+              this.client,
+              this.currentSortBy,
+              tierRoles,
+            );
+
+      const fileName =
+        animationMode === "animated" ? "leaderboard.gif" : "leaderboard.png";
       const attachment = new AttachmentBuilder(buffer, {
         name: fileName,
       });
