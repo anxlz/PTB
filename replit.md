@@ -3,8 +3,17 @@
 ## Overview
 This Discord bot, built with NestJS and TypeScript, automatically tracks game match scores from screenshots. It leverages Tesseract.js for free OCR and Groq AI (using llama-3.3-70b-versatile) for intelligent scoreboard parsing and point assignment. Its purpose is to automate player stat extraction, assign points based on performance, maintain a paginated leaderboard, and provide slash commands for manual score management. The project aims to provide a fully functional, 24/7 operational bot that enhances competitive gaming communities by automating scorekeeping and leaderboard management.
 
+## Recent Changes (October 10, 2025)
+1. **Animated Leaderboard with Glowing Avatars** - Implemented GIF animation mode with pulsing glow effects for top 3 players (gold, silver, bronze). Uses gifencoder for smooth 8-frame animations.
+2. **Tier Group Display Fix** - Fixed tier groups not showing on leaderboard by ensuring tier roles are assigned before rendering.
+3. **Enhanced Logging System** - Added table format logging for better data visualization, with support for success/error/warning/info messages.
+4. **Environment Configuration** - Created comprehensive .env.example file documenting all required and optional environment variables.
+5. **Documentation** - Created detailed README.md with setup instructions, feature descriptions, and deployment guides.
+
 ## User Preferences
-None specified yet.
+- Logs should be displayed in table format for better readability
+- Top 3 players should have glowing animations in GIF mode
+- Environment variables should be well-documented
 
 ## System Architecture
 
@@ -18,7 +27,7 @@ None specified yet.
 ### Core Features
 - **Automatic Score Tracking**: Monitors multiple Discord channels for screenshot uploads, extracts text using Tesseract.js (blue team only, 5 players), parses scoreboard data with Groq AI, assigns performance-based points, updates the leaderboard, and logs both results and OCR text to designated channels. Includes 2x image upscaling and noise reduction for enhanced OCR quality. OCR prompt includes "do not root change" instruction for accuracy.
 - **Slash Commands**: Comprehensive set of commands for leaderboard display, player management (IGN linking, adding/editing/removing points, blacklisting, hiding), game record editing, manual score recording, and animation toggle.
-- **Leaderboard System**: Persistent JSON storage for player data, paginated display with tier grouping and colored backgrounds, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP), custom rendered images with Discord avatars, and visual indicators for top players. Supports both static images and animated GIFs (infrastructure in place).
+- **Leaderboard System**: Persistent JSON storage for player data, paginated display with tier grouping and colored backgrounds, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP), custom rendered images with Discord avatars, and visual indicators for top players. Supports both static images and fully animated GIFs with pulsing glow effects for top 3 players (gold for 1st, silver for 2nd, bronze for 3rd).
 - **24/7 Uptime Support**: Includes an HTTP server with a `/health` endpoint for external monitoring services like UptimeRobot to ensure continuous operation.
 - **Enhanced Match Recording Output**: All match recording methods (automatic, manual, image-based) display results in formatted embeds with unique game IDs for easier tracking and editing. All embeds use consistent color code #8943F9.
 
