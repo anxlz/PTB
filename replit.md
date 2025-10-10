@@ -9,7 +9,7 @@ This Discord bot, built with NestJS and TypeScript, automatically tracks game ma
 3. **Enhanced Logging System** - Added table format logging for better data visualization, with support for success/error/warning/info messages.
 4. **Environment Configuration** - Created comprehensive .env.example file documenting all required and optional environment variables.
 5. **Documentation** - Created detailed README.md with setup instructions, feature descriptions, and deployment guides.
-6. **Unified Match Results Table** - Implemented consistent table format for all match recording embeds (/manrecord, /recordimage, /sendresults, and auto-record with tagging). Shows player stats (Kills, Deaths, Assists, Obj Time, MVP) with points added in a clean ASCII table format.
+6. **Unified Match Results Display** - Implemented consistent text line format for all match recording embeds (/manrecord, /recordimage, /sendresults, and auto-record with tagging). Shows player stats (Kills, Deaths, Assists, Obj Time, MVP) with points added in a clean, readable format. Fixed undefined game ID issue by showing 'pending' for game IDs not yet generated.
 
 ## User Preferences
 - Logs should be displayed in table format for better readability

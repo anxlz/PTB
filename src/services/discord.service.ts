@@ -319,14 +319,14 @@ export class DiscordService {
               // Send all images with titles as embeds
               const dateTimeText = `${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`;
 
-              // Create a simple applied array for the table (without actual points if not calculated)
+              // Create a simple applied array for display (without actual points if not calculated)
               const applied = pendingResult.players.map((p: any, i: number) => ({
                 ign: p.player_name,
-                pts: 0, // Points not applied in sendresult, just showing stats
+                pts: undefined, // Points not applied in sendresult, just showing stats
                 gameId: ''
               }));
               
-              const tableData = this.createMatchResultsTable(pendingResult.players, applied);
+              const matchLines = this.createMatchResultsLines(pendingResult.players, applied);
 
               for (let i = 0; i < pendingResult.imageData.length; i++) {
                 const imageInfo = pendingResult.imageData[i];
@@ -343,9 +343,9 @@ export class DiscordService {
                   embed.setTitle(imageInfo.title);
                 }
                 
-                // Add table data to the first image
-                if (i === 0 && tableData) {
-                  embed.setDescription(tableData);
+                // Add match data to the first image
+                if (i === 0 && matchLines) {
+                  embed.setDescription(matchLines);
                 }
 
                 await (channel as any).send({ embeds: [embed] });
@@ -593,11 +593,11 @@ export class DiscordService {
               gameIds.push(result.gameId);
             }
 
-            const tableData = this.createMatchResultsTable(players, applied);
+            const matchLines = this.createMatchResultsLines(players, applied);
             
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded")
-              .setDescription(`Match result: **${matchResult}**\n\n${tableData}`)
+              .setDescription(`Match result: **${matchResult}**\n\n${matchLines}`)
               .addFields(
                 {
                   name: "Total Points",
@@ -773,11 +773,11 @@ export class DiscordService {
               });
             }
 
-            const tableData = this.createMatchResultsTable(players, applied);
+            const matchLines = this.createMatchResultsLines(players, applied);
             
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded from Image")
-              .setDescription(`${tableData}`)
+              .setDescription(`${matchLines}`)
               .addFields(
                 {
                   name: "Total Points",
@@ -2007,31 +2007,22 @@ export class DiscordService {
     }
   }
 
-  // Helper method to create match results table
-  private createMatchResultsTable(players: any[], applied: any[]): string {
+  // Helper method to create match results text lines
+  private createMatchResultsLines(players: any[], applied: any[]): string {
     const lines = [];
-    lines.push("```");
-    lines.push("┌─────┬──────────────────┬───────┬───────┬───────┬─────────┬─────┬─────────┐");
-    lines.push("│ #   │ Player           │ Kills │ Death │ Assis │ ObjTime │ MVP │ Points  │");
-    lines.push("├─────┼──────────────────┼───────┼───────┼───────┼─────────┼─────┼─────────┤");
     
     for (let i = 0; i < Math.min(players.length, 5); i++) {
       const p = players[i];
       const a = applied[i];
-      const num = (i + 1).toString().padEnd(3);
-      const name = (p.player_name || 'Unknown').substring(0, 16).padEnd(16);
-      const kills = (p.kills || 0).toString().padEnd(5);
-      const deaths = (p.deaths || 0).toString().padEnd(5);
-      const assists = (p.assists || 0).toString().padEnd(5);
-      const objTime = (p.obj_time || 0).toString().padEnd(7);
-      const mvp = p.mvp ? '⭐  ' : '   ';
-      const points = a ? `${a.pts > 0 ? '+' : ''}${a.pts}`.padEnd(7) : '0'.padEnd(7);
+      const mvp = p.mvp ? '⭐ ' : '';
+      const points = a && a.pts !== undefined ? ` — **${a.pts > 0 ? '+' : ''}${a.pts} pts**` : '';
       
-      lines.push(`│ ${num} │ ${name} │ ${kills} │ ${deaths} │ ${assists} │ ${objTime} │ ${mvp} │ ${points} │`);
+      lines.push(
+        `**${i + 1}.** ${mvp}${p.player_name || 'Unknown'} — ` +
+        `K:${p.kills || 0} D:${p.deaths || 0} A:${p.assists || 0} ` +
+        `Obj:${p.obj_time || 0}${points}`
+      );
     }
-    
-    lines.push("└─────┴──────────────────┴───────┴───────┴───────┴─────────┴─────┴─────────┘");
-    lines.push("```");
     
     return lines.join('\n');
   }
@@ -2091,19 +2082,21 @@ export class DiscordService {
         tags: new Map(),
       });
 
-      const tableData = this.createMatchResultsTable(players, applied);
+      const matchLines = this.createMatchResultsLines(players, applied);
+      
+      const gameIdsText = applied
+        .map((a, i) => `**${i + 1}.** ${a.ign}: \`${a.gameId || 'pending'}\``)
+        .join("\n");
       
       const embed = new EmbedBuilder()
         .setTitle("✅ Match Recorded")
         .setDescription(
-          `Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**\n\n${tableData}`,
+          `Source: ${msg.url}\n\n**Click buttons below to tag players (1-5):**\n\n${matchLines}`,
         )
         .addFields(
           {
             name: "Game IDs (for /editgame)",
-            value: applied
-              .map((a, i) => `**${i + 1}.** ${a.ign}: \`${a.gameId}\``)
-              .join("\n"),
+            value: gameIdsText,
             inline: false,
           },
         )
