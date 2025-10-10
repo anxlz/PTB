@@ -210,6 +210,8 @@ export class RenderService {
       } else if (sortBy === "mvp") {
         const mvpCount = this.getMVPCount(p);
         statText = `${mvpCount} MVP`;
+      } else if (sortBy === "tier") {
+        statText = p.currentTier ? `${p.currentTier}` : `${p.points} pts`;
       }
       
         ctx.fillText(statText, 140, y + 34);
@@ -511,6 +513,8 @@ export class RenderService {
     } else if (sortBy === "mvp") {
       const mvpCount = this.getMVPCount(p);
       statText = `${mvpCount} MVP`;
+    } else if (sortBy === "tier") {
+      statText = p.currentTier ? `${p.currentTier}` : `${p.points} pts`;
     }
     
     ctx.fillText(statText, 140, ay + 34);
@@ -611,6 +615,8 @@ export class RenderService {
     } else if (sortBy === "mvp") {
       const mvpCount = this.getMVPCount(p);
       statText = `${mvpCount} MVP`;
+    } else if (sortBy === "tier") {
+      statText = p.currentTier ? `${p.currentTier}` : `${p.points} pts`;
     }
     
     ctx.fillText(statText, 140, ay + 34);

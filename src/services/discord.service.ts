@@ -331,6 +331,7 @@ export class DiscordService {
               for (let i = 0; i < pendingResult.imageData.length; i++) {
                 const imageInfo = pendingResult.imageData[i];
                 const embed = new EmbedBuilder()
+                  .setColor("#8943F9")
                   .setImage(imageInfo.url);
 
                 // Add title if provided
@@ -342,19 +343,27 @@ export class DiscordService {
               }
 
               // Log to log channel with tagging buttons
-              if (this.logChannelId && pendingResult.pointsDecisions && pendingResult.pointsDecisions.length > 0) {
+              if (
+                this.logChannelId &&
+                pendingResult.pointsDecisions &&
+                pendingResult.pointsDecisions.length > 0
+              ) {
                 try {
-                  const logChannel = await this.client.channels.fetch(this.logChannelId);
+                  const logChannel = await this.client.channels.fetch(
+                    this.logChannelId,
+                  );
                   if (logChannel && "send" in logChannel) {
                     // Generate unique match ID
                     const matchId = Date.now().toString();
-                    
+
                     // Prepare applied array from point decisions
-                    const appliedForTagging = pendingResult.pointsDecisions.map((pd: any) => ({
-                      ign: pd.player_name,
-                      pts: Number(pd.points) || 0,
-                      gameId: 'pending'
-                    }));
+                    const appliedForTagging = pendingResult.pointsDecisions.map(
+                      (pd: any) => ({
+                        ign: pd.player_name,
+                        pts: Number(pd.points) || 0,
+                        gameId: "pending",
+                      }),
+                    );
 
                     // Store pending match data for tagging
                     this.pendingMatches.set(matchId, {
@@ -365,10 +374,16 @@ export class DiscordService {
                       tags: new Map(),
                     });
 
-                    const tagMatchLines = await this.createMatchResultsLines(pendingResult.players, appliedForTagging);
-                    
+                    const tagMatchLines = await this.createMatchResultsLines(
+                      pendingResult.players,
+                      appliedForTagging,
+                    );
+
                     const gameIdsText = appliedForTagging
-                      .map((a: any, i: number) => `**${i + 1}.** ${a.ign}: \`${a.gameId || 'pending'}\``)
+                      .map(
+                        (a: any, i: number) =>
+                          `**${i + 1}.** ${a.ign}: \`${a.gameId || "pending"}\``,
+                      )
                       .join("\n");
 
                     const tagEmbed = new EmbedBuilder()
@@ -386,7 +401,8 @@ export class DiscordService {
                       .setTimestamp();
 
                     // Create 5 tagging buttons
-                    const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = await import("discord.js");
+                    const { ActionRowBuilder, ButtonBuilder, ButtonStyle } =
+                      await import("discord.js");
                     const tagRow = new ActionRowBuilder().addComponents(
                       new ButtonBuilder()
                         .setCustomId(`tag_1_${matchId}`)
@@ -410,7 +426,10 @@ export class DiscordService {
                         .setStyle(ButtonStyle.Secondary),
                     );
 
-                    await (logChannel as any).send({ embeds: [tagEmbed], components: [tagRow] });
+                    await (logChannel as any).send({
+                      embeds: [tagEmbed],
+                      components: [tagRow],
+                    });
                   }
                 } catch (err) {
                   this.logger.error("Failed to log tagging buttons", err);
@@ -665,7 +684,10 @@ export class DiscordService {
               gameIds.push(result.gameId);
             }
 
-            const matchLines = await this.createMatchResultsLines(players, applied);
+            const matchLines = await this.createMatchResultsLines(
+              players,
+              applied,
+            );
 
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded")
@@ -853,7 +875,10 @@ export class DiscordService {
               });
             }
 
-            const matchLines = await this.createMatchResultsLines(players, applied);
+            const matchLines = await this.createMatchResultsLines(
+              players,
+              applied,
+            );
 
             const embed = new EmbedBuilder()
               .setTitle("✅ Match Recorded from Image")
@@ -2113,11 +2138,11 @@ export class DiscordService {
   // Helper method to resolve player display name from IGN or Discord ID
   private async resolvePlayerName(playerName: string): Promise<string> {
     if (!playerName) return "Unknown";
-    
+
     // Check if playerName is a Discord mention or ID
     const mentionMatch = playerName.match(/^<@!?(\d+)>$/);
     const isDiscordId = /^\d{17,19}$/.test(playerName);
-    
+
     if (mentionMatch || isDiscordId) {
       const userId = mentionMatch ? mentionMatch[1] : playerName;
       try {
@@ -2127,33 +2152,39 @@ export class DiscordService {
         return "Unknown";
       }
     }
-    
+
     return playerName;
   }
 
   // Helper method to create match results text lines
-  private async createMatchResultsLines(players: any[], applied: any[]): Promise<string> {
+  private async createMatchResultsLines(
+    players: any[],
+    applied: any[],
+  ): Promise<string> {
     const lines = [];
 
     for (let i = 0; i < Math.min(players.length, 5); i++) {
       const p = players[i];
       const a = applied[i];
-      const mvp = p.mvp ? ':star: ' : '';
-      const points =
-        a && a.pts !== undefined
-          ? ` — ${a.pts > 0 ? "+" : ""}${a.pts} pts`
-          : "";
+      const pts = a && a.pts !== undefined ? a.pts : 0;
       
       const displayName = await this.resolvePlayerName(p.player_name);
 
-      lines.push(
-        `${i + 1}. ${mvp}${displayName} — ` +
-          `K:${p.kills || 0} D:${p.deaths || 0} A:${p.assists || 0} ` +
-          `Obj:${p.obj_time || 0}${points}`,
-      );
+      // Format stats and points based on whether points are 0 or not
+      let line;
+      if (pts === 0) {
+        // No backticks for 0 points
+        line = `${i + 1}. **${displayName}** — K:${p.kills || 0} D:${p.deaths || 0} A:${p.assists || 0} Obj:${p.obj_time || "00:00"} — 0 pts`;
+      } else {
+        // Use backticks for non-zero points
+        const ptsSign = pts > 0 ? "+" : "";
+        line = `${i + 1}. **${displayName}** — \`K:${p.kills || 0}\` \`D:${p.deaths || 0}\` \`A:${p.assists || 0}\` \`Obj:${p.obj_time || "00:00"}\` — \`${ptsSign}${pts} pts\``;
+      }
+
+      lines.push(line);
     }
 
-    return lines.map((line) => `\`\`\`${line}\`\`\``).join("\n");
+    return lines.join("\n");
   }
 
   async logInvalid(msg: Message, imageUrl: string, reason: string) {
