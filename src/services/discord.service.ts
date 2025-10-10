@@ -190,7 +190,11 @@ export class DiscordService {
         // prepare points but don't apply yet - wait for tagging
         const applied = [];
         for (const pd of pointsDecisions) {
-          applied.push({ ign: pd.player_name, pts: Number(pd.points) || 0 });
+          applied.push({ 
+            ign: pd.player_name, 
+            pts: Number(pd.points) || 0,
+            gameId: 'pending'
+          });
         }
 
         // log match with tagging buttons (don't apply points yet)
@@ -322,7 +326,7 @@ export class DiscordService {
               // Create a simple applied array for display (without actual points if not calculated)
               const applied = pendingResult.players.map((p: any, i: number) => ({
                 ign: p.player_name,
-                pts: undefined, // Points not applied in sendresult, just showing stats
+                pts: undefined,
                 gameId: ''
               }));
               
@@ -331,7 +335,6 @@ export class DiscordService {
               for (let i = 0; i < pendingResult.imageData.length; i++) {
                 const imageInfo = pendingResult.imageData[i];
                 const embed = new EmbedBuilder()
-                  .setImage(imageInfo.url)
                   .setColor("#8943F9")
                   .setFooter({
                     text: dateTimeText,
@@ -343,9 +346,14 @@ export class DiscordService {
                   embed.setTitle(imageInfo.title);
                 }
                 
-                // Add match data to the first image
-                if (i === 0 && matchLines) {
-                  embed.setDescription(matchLines);
+                // Add match data and image to the first embed
+                if (i === 0) {
+                  if (matchLines) {
+                    embed.setDescription(matchLines);
+                  }
+                  embed.setImage(imageInfo.url);
+                } else {
+                  embed.setImage(imageInfo.url);
                 }
 
                 await (channel as any).send({ embeds: [embed] });
@@ -603,7 +611,7 @@ export class DiscordService {
                   name: "Total Points",
                   value: applied
                     .map((a) => `**${a.ign}**: ${a.total} pts`)
-                    .join(" • "),
+                    .join(", "),
                   inline: false,
                 },
                 {
@@ -794,6 +802,7 @@ export class DiscordService {
                   inline: false,
                 },
               )
+              .setImage(imageAttachment.url)
               .setColor(0x8943f9)
               .setTimestamp();
 
@@ -845,24 +854,6 @@ export class DiscordService {
               return;
             }
 
-            // Log OCR text to log channel
-            if (this.logChannelId) {
-              try {
-                const logChannel = await this.client.channels.fetch(this.logChannelId);
-                if (logChannel && "send" in logChannel) {
-                  const ocrEmbed = new EmbedBuilder()
-                    .setTitle("📝 OCR Text Extracted")
-                    .setDescription(`\`\`\`\n${ocrText.substring(0, 4000)}\`\`\``)
-                    .setImage(imageData[0].url)
-                    .setColor(0x8943f9)
-                    .setTimestamp()
-                    .setFooter({ text: `Requested by ${interaction.user.tag}` });
-                  await (logChannel as any).send({ embeds: [ocrEmbed] });
-                }
-              } catch (err) {
-                this.logger.error("Failed to log OCR text", err);
-              }
-            }
 
             // Extract scoreboard
             const players = await this.groq.extractScoreboard(ocrText);
@@ -892,6 +883,11 @@ export class DiscordService {
               if (!pointsDecisions) {
                 this.logger.warn("Could not calculate points, continuing without points");
                 pointsError = true;
+              } else if (pointsDecisions && pointsDecisions.length > 0) {
+                const firstPlayer = players.find(p => p.player_name === pointsDecisions[0].player_name);
+                if (firstPlayer) {
+                  firstPlayer.mvp = true;
+                }
               }
             } catch (err) {
               this.logger.error("Error calculating points", err);
@@ -962,6 +958,31 @@ export class DiscordService {
               content: `✅ ${imageData.length} image(s) processed! Select a results channel to send the scoreboard:${warningMsg}`,
               components: [row],
             });
+
+            // Log OCR text to log channel with formatted match results
+            if (this.logChannelId) {
+              try {
+                const logChannel = await this.client.channels.fetch(this.logChannelId);
+                if (logChannel && "send" in logChannel) {
+                  const applied = players.map((p: any) => ({ 
+                    ign: p.player_name, 
+                    pts: undefined 
+                  }));
+                  const matchLines = this.createMatchResultsLines(players, applied);
+                  
+                  const ocrEmbed = new EmbedBuilder()
+                    .setTitle("📝 OCR Text Extracted")
+                    .setDescription(matchLines)
+                    .setImage(imageData[0].url)
+                    .setColor(0x8943f9)
+                    .setTimestamp()
+                    .setFooter({ text: `Requested by ${interaction.user.tag}` });
+                  await (logChannel as any).send({ embeds: [ocrEmbed] });
+                }
+              } catch (err) {
+                this.logger.error("Failed to log OCR text", err);
+              }
+            }
           } catch (err: any) {
             await interaction.editReply({
               content: `❌ Error processing image: ${err.message}`,
@@ -2014,17 +2035,17 @@ export class DiscordService {
     for (let i = 0; i < Math.min(players.length, 5); i++) {
       const p = players[i];
       const a = applied[i];
-      const mvp = p.mvp ? '⭐ ' : '';
-      const points = a && a.pts !== undefined ? ` — **${a.pts > 0 ? '+' : ''}${a.pts} pts**` : '';
+      const mvp = p.mvp ? ':star: ' : '';
+      const points = a && a.pts !== undefined ? ` — ${a.pts > 0 ? '+' : ''}${a.pts} pts` : '';
       
       lines.push(
-        `**${i + 1}.** ${mvp}${p.player_name || 'Unknown'} — ` +
+        `${i + 1}. ${mvp}${p.player_name || 'Unknown'} — ` +
         `K:${p.kills || 0} D:${p.deaths || 0} A:${p.assists || 0} ` +
         `Obj:${p.obj_time || 0}${points}`
       );
     }
     
-    return lines.join('\n');
+    return lines.map(line => `\`\`\`${line}\`\`\``).join('\n');
   }
 
   async logInvalid(msg: Message, imageUrl: string, reason: string) {
@@ -2100,6 +2121,7 @@ export class DiscordService {
             inline: false,
           },
         )
+        .setImage(imageUrl)
         .setColor(0x8943f9)
         .setTimestamp();
 
