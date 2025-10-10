@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "discordId": "163780855674699776",
+    "ign": "AnxiL",
+    "points": 80,
+    "history": [
+      {
+        "gameId": "game_1760063857374_bs44iipzj",
+        "pts": 80,
+        "meta": {
+          "source": "manual",
+          "by": "163780855674699776"
+        },
+        "time": "2025-10-10T02:37:37.374Z"
+      }
+    ],
+    "currentTier": "Tier C"
+  }
+]
