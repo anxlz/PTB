@@ -10,6 +10,9 @@ This Discord bot, built with NestJS and TypeScript, automatically tracks game ma
 4. **Environment Configuration** - Created comprehensive .env.example file documenting all required and optional environment variables.
 5. **Documentation** - Created detailed README.md with setup instructions, feature descriptions, and deployment guides.
 6. **Unified Match Results Display** - Implemented consistent text line format for all match recording embeds (/manrecord, /recordimage, /sendresults, and auto-record with tagging). Shows player stats (Kills, Deaths, Assists, Obj Time, MVP) with points added in a clean, readable format. Fixed undefined game ID issue by showing 'pending' for game IDs not yet generated.
+7. **Result Embed Cleanup** - Simplified result channel embeds to show only image and title (removed footer and timestamp for cleaner display).
+8. **MVP Display Update** - Changed MVP indicator in console log tables from ⭐ to "Yes" for better readability.
+9. **Tier Sort Option Added** - Added 'Tier' as a new sorting option in the leaderboard dropdown menu, allowing users to sort players by their tier ranking.
 
 ## User Preferences
 - Logs should be displayed in table format for better readability
@@ -28,7 +31,7 @@ This Discord bot, built with NestJS and TypeScript, automatically tracks game ma
 ### Core Features
 - **Automatic Score Tracking**: Monitors multiple Discord channels for screenshot uploads, extracts text using Tesseract.js (blue team only, 5 players), parses scoreboard data with Groq AI, assigns performance-based points, updates the leaderboard, and logs both results and OCR text to designated channels. Includes 2x image upscaling and noise reduction for enhanced OCR quality. OCR prompt includes "do not root change" instruction for accuracy.
 - **Slash Commands**: Comprehensive set of commands for leaderboard display, player management (IGN linking, adding/editing/removing points, blacklisting, hiding), game record editing, manual score recording, and animation toggle.
-- **Leaderboard System**: Persistent JSON storage for player data, paginated display with tier grouping and colored backgrounds, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP), custom rendered images with Discord avatars, and visual indicators for top players. Supports both static images and fully animated GIFs with pulsing glow effects for top 3 players (gold for 1st, silver for 2nd, bronze for 3rd).
+- **Leaderboard System**: Persistent JSON storage for player data, paginated display with tier grouping and colored backgrounds, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP, Tier), custom rendered images with Discord avatars, and visual indicators for top players. Supports both static images and fully animated GIFs with pulsing glow effects for top 3 players (gold for 1st, silver for 2nd, bronze for 3rd).
 - **24/7 Uptime Support**: Includes an HTTP server with a `/health` endpoint for external monitoring services like UptimeRobot to ensure continuous operation.
 - **Enhanced Match Recording Output**: All match recording methods (automatic, manual, image-based) display results in formatted embeds with unique game IDs for easier tracking and editing. All embeds use consistent color code #8943F9.
 
