@@ -37,5 +37,6 @@
   "leaderboardBackground": {
     "type": "default"
   },
-  "ocrProvider": "google"
+  "ocrProvider": "google",
+  "animationMode": "animated"
 }
