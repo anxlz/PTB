@@ -5,6 +5,7 @@ import fetch from "node-fetch";
 import { PlayerRecord } from "../utils/types";
 import { IMAGE_WIDTH, IMAGE_HEIGHT, FONT_FAMILY } from "../config/constants";
 import { Client } from "discord.js";
+import GifEncoder from "gifencoder";
 
 const FONT_PATH = path.join(__dirname, "..", "..", "assets", "fonts", "Poppins-Regular.ttf");
 if (fs.existsSync(FONT_PATH)) {
@@ -221,6 +222,280 @@ export class RenderService {
     ctx.fillText(dateStr, 40, this.height - 20);
 
     return canvas.toBuffer("image/png");
+  }
+
+  async renderAnimatedLeaderboard(players: PlayerRecord[], page = 1, discordClient?: Client, sortBy: string = "points", tierRoles?: Array<{ name: string; roleId: string; pointsRequired: number; color?: string }>): Promise<Buffer> {
+    const encoder = new GifEncoder(this.width, this.height);
+    const stream: any[] = [];
+    
+    encoder.createReadStream().on('data', (chunk: any) => stream.push(chunk));
+    encoder.createReadStream().on('end', () => {});
+
+    encoder.start();
+    encoder.setRepeat(0); // 0 for infinite loop
+    encoder.setDelay(100); // 100ms per frame
+    encoder.setQuality(10);
+
+    // Generate 8 frames for smooth animation
+    const frames = 8;
+    for (let frame = 0; frame < frames; frame++) {
+      const canvas = createCanvas(this.width, this.height);
+      const ctx = canvas.getContext("2d");
+
+      // Sort players based on sortBy parameter
+      let sortedPlayers = [...players];
+      if (sortBy === "kd") {
+        sortedPlayers.sort((a, b) => {
+          const kdA = this.calculateKD(a);
+          const kdB = this.calculateKD(b);
+          return kdB - kdA;
+        });
+      } else if (sortBy === "kills") {
+        sortedPlayers.sort((a, b) => this.getTotalKills(b) - this.getTotalKills(a));
+      } else if (sortBy === "objective_time") {
+        sortedPlayers.sort((a, b) => this.getTotalObjTime(b) - this.getTotalObjTime(a));
+      } else if (sortBy === "assists") {
+        sortedPlayers.sort((a, b) => this.getTotalAssists(b) - this.getTotalAssists(a));
+      } else if (sortBy === "mvp") {
+        sortedPlayers.sort((a, b) => this.getMVPCount(b) - this.getMVPCount(a));
+      }
+
+      // bg
+      ctx.fillStyle = "#0f1113";
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      // title
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `bold 36px "${FONT_FAMILY}"`;
+      ctx.fillText("🏆 Leaderboard", 40, 60);
+
+      let y = 120;
+      const start = (page - 1) * 5;
+      const entries = sortedPlayers.slice(start, start + 5);
+
+      // Group entries by tier for visualization
+      const tierGroups = new Map<string, PlayerRecord[]>();
+      const noTierPlayers: PlayerRecord[] = [];
+
+      if (tierRoles && tierRoles.length > 0) {
+        for (const entry of entries) {
+          if (entry.currentTier) {
+            if (!tierGroups.has(entry.currentTier)) {
+              tierGroups.set(entry.currentTier, []);
+            }
+            tierGroups.get(entry.currentTier)!.push(entry);
+          } else {
+            noTierPlayers.push(entry);
+          }
+        }
+      }
+
+      // Render by tier if tiers exist, otherwise render normally
+      if (tierGroups.size > 0) {
+        const sortedTiers = Array.from(tierGroups.keys()).sort((a, b) => {
+          const tierA = tierRoles!.find(t => t.name === a);
+          const tierB = tierRoles!.find(t => t.name === b);
+          return (tierB?.pointsRequired || 0) - (tierA?.pointsRequired || 0);
+        });
+
+        for (const tierName of sortedTiers) {
+          const tierPlayers = tierGroups.get(tierName)!;
+          const tier = tierRoles!.find(t => t.name === tierName);
+          const tierColor = tier?.color || "#8943F9";
+
+          // Draw tier category header
+          ctx.fillStyle = `${tierColor}33`;
+          ctx.fillRect(20, y - 25, this.width - 40, 30);
+          ctx.fillStyle = tierColor;
+          ctx.font = `bold 18px "${FONT_FAMILY}"`;
+          ctx.fillText(`⭐ ${tierName}`, 30, y - 5);
+
+          y += 15;
+
+          for (const p of tierPlayers) {
+            const rank = sortedPlayers.indexOf(p) + 1;
+            const ax = 80;
+            const ay = y;
+            const radius = 36;
+
+            await this.renderPlayerEntryAnimated(ctx, p, rank, ax, ay, radius, discordClient, sortBy, tierColor, frame, frames);
+            y += 80;
+          }
+        }
+
+        for (const p of noTierPlayers) {
+          const rank = sortedPlayers.indexOf(p) + 1;
+          const ax = 80;
+          const ay = y;
+          const radius = 36;
+
+          await this.renderPlayerEntryAnimated(ctx, p, rank, ax, ay, radius, discordClient, sortBy, undefined, frame, frames);
+          y += 80;
+        }
+      } else {
+        for (let i = 0; i < entries.length; i++) {
+          const rank = start + i + 1;
+          const p = entries[i];
+          const ax = 80;
+          const ay = y;
+          const radius = 36;
+
+          await this.renderPlayerEntryAnimated(ctx, p, rank, ax, ay, radius, discordClient, sortBy, undefined, frame, frames);
+          y += 80;
+        }
+      }
+
+      // Add date footer
+      const now = new Date();
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const dayName = days[now.getDay()];
+      const monthName = months[now.getMonth()];
+      const dateStr = `${dayName}, ${monthName} ${now.getDate()}, ${now.getFullYear()}`;
+      
+      ctx.fillStyle = "#666666";
+      ctx.font = `14px "${FONT_FAMILY}"`;
+      ctx.fillText(dateStr, 40, this.height - 20);
+
+      encoder.addFrame(ctx as any);
+    }
+
+    encoder.finish();
+    return Buffer.concat(stream);
+  }
+
+  private async renderPlayerEntryAnimated(
+    ctx: any, 
+    p: PlayerRecord, 
+    rank: number, 
+    ax: number, 
+    ay: number, 
+    radius: number, 
+    discordClient?: Client, 
+    sortBy: string = "points",
+    tierColor?: string,
+    frame: number = 0,
+    totalFrames: number = 8
+  ) {
+    // frame color
+    let frameColor = "#FFFFFF";
+    if (rank === 1) frameColor = "#FFD700";
+    else if (rank === 2) frameColor = "#C0C0C0";
+    else if (rank === 3) frameColor = "#CD7F32";
+
+    // Use tier color if provided
+    if (tierColor) {
+      frameColor = tierColor;
+    }
+
+    // Calculate glow intensity based on rank and animation frame
+    let glowIntensity = 0;
+    if (rank <= 3) {
+      // Create pulsing effect using sine wave
+      const phase = (frame / totalFrames) * Math.PI * 2;
+      const pulse = (Math.sin(phase) + 1) / 2; // 0 to 1
+      
+      // Higher glow for better ranks
+      if (rank === 1) glowIntensity = 15 + pulse * 10; // 15-25
+      else if (rank === 2) glowIntensity = 10 + pulse * 8; // 10-18
+      else if (rank === 3) glowIntensity = 8 + pulse * 6; // 8-14
+    }
+
+    // Try to load avatar and get Discord nickname
+    let avatarImage = null;
+    let displayName = p.ign;
+    let userId = p.discordId;
+    
+    if (!userId && p.ign && p.ign.match(/^<@!?(\d+)>$/)) {
+      const match = p.ign.match(/^<@!?(\d+)>$/);
+      if (match) userId = match[1];
+    }
+    
+    if (userId && discordClient) {
+      try {
+        const user = await discordClient.users.fetch(userId);
+        const avatarURL = user.displayAvatarURL({ extension: 'png', size: 128 });
+        avatarImage = await loadImage(avatarURL);
+        
+        if (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/)) {
+          displayName = user.displayName || user.username;
+        }
+      } catch (err) {
+        // Avatar fetch failed, will use placeholder
+      }
+    }
+
+    // Draw glow effect for top 3
+    if (glowIntensity > 0) {
+      ctx.save();
+      ctx.shadowColor = frameColor;
+      ctx.shadowBlur = glowIntensity;
+      ctx.beginPath();
+      ctx.arc(ax, ay, radius + 2, 0, Math.PI * 2);
+      ctx.fillStyle = frameColor + '20'; // Semi-transparent
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Draw avatar or placeholder
+    if (avatarImage) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(avatarImage, ax - radius, ay - radius, radius * 2, radius * 2);
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#111213";
+      ctx.fill();
+    }
+
+    // Draw frame with glow
+    if (glowIntensity > 0) {
+      ctx.save();
+      ctx.shadowColor = frameColor;
+      ctx.shadowBlur = glowIntensity;
+    }
+    
+    ctx.beginPath();
+    ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = frameColor;
+    ctx.stroke();
+    
+    if (glowIntensity > 0) {
+      ctx.restore();
+    }
+
+    // name & stat
+    ctx.font = `20px "${FONT_FAMILY}"`;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(`${rank}. ${displayName}`, 140, ay + 6);
+    ctx.font = `16px "${FONT_FAMILY}"`;
+    ctx.fillStyle = "#BBBBBB";
+    
+    // Display different stats based on sortBy
+    let statText = `${p.points} pts`;
+    if (sortBy === "kd") {
+      const kd = this.calculateKD(p);
+      statText = `${kd.toFixed(2)} K/D`;
+    } else if (sortBy === "kills") {
+      const kills = this.getTotalKills(p);
+      statText = `${kills} kills`;
+    } else if (sortBy === "objective_time") {
+      const objTime = this.getTotalObjTime(p);
+      const minutes = Math.floor(objTime / 60);
+      const seconds = objTime % 60;
+      statText = `${minutes}:${seconds.toString().padStart(2, '0')} obj time`;
+    } else if (sortBy === "mvp") {
+      const mvpCount = this.getMVPCount(p);
+      statText = `${mvpCount} MVP`;
+    }
+    
+    ctx.fillText(statText, 140, ay + 34);
   }
 
   private async renderPlayerEntry(

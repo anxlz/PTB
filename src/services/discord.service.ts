@@ -1286,7 +1286,7 @@ export class DiscordService {
           
           const modeText = mode === 'static' ? 'Static Image' : 'Animated GIF (with glowing avatars)';
           await interaction.reply({
-            content: `✅ Leaderboard display mode changed to: **${modeText}**${mode === 'animated' ? '\n\n⚠️ Note: Animated mode with glowing effects is currently in development. For now, static images will be used.' : ''}`,
+            content: `✅ Leaderboard display mode changed to: **${modeText}**${mode === 'animated' ? '\n\n✨ Top 3 players will have glowing avatars based on their rank colors!' : ''}`,
             ephemeral: true,
           });
 
@@ -2264,15 +2264,27 @@ export class DiscordService {
         this.tierRolesCache = { roles: tierRoles, timestamp: Date.now() };
       }
       
-      const buffer = await this.renderer.renderLeaderboardImage(
-        this.cachePlayers,
-        this.currentPage,
-        this.client,
-        this.currentSortBy,
-        tierRoles,
-      );
+      // Check animation mode and render accordingly
+      const animationMode = this.config.getAnimationMode();
+      const buffer = animationMode === 'animated'
+        ? await this.renderer.renderAnimatedLeaderboard(
+            this.cachePlayers,
+            this.currentPage,
+            this.client,
+            this.currentSortBy,
+            tierRoles,
+          )
+        : await this.renderer.renderLeaderboardImage(
+            this.cachePlayers,
+            this.currentPage,
+            this.client,
+            this.currentSortBy,
+            tierRoles,
+          );
+      
+      const fileName = animationMode === 'animated' ? 'leaderboard.gif' : 'leaderboard.png';
       const attachment = new AttachmentBuilder(buffer, {
-        name: "leaderboard.png",
+        name: fileName,
       });
 
       // Format sort display name
@@ -2288,7 +2300,7 @@ export class DiscordService {
       const embed = new EmbedBuilder()
         .setTitle(`🏆 Leaderboard (${sortDisplay})`)
         .setColor(0x8943f9)
-        .setImage("attachment://leaderboard.png")
+        .setImage(`attachment://${fileName}`)
         .setFooter({ text: `Page ${this.currentPage} / ${totalPages}` });
 
       // Pagination buttons
