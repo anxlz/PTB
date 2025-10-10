@@ -2022,11 +2022,15 @@ export class DiscordService {
     players: any[],
     applied: any[],
   ) {
-    this.logs.log("Match recorded (pending tagging)", {
-      imageUrl,
-      players,
-      applied,
-    });
+    this.logs.info("Match recorded (pending tagging)");
+    this.logs.logTable(players.map(p => ({
+      Name: p.player_name,
+      Kills: p.kills,
+      Deaths: p.deaths,
+      Assists: p.assists,
+      'Obj Time': p.obj_time,
+      MVP: p.mvp ? '⭐' : ''
+    })));
     try {
       if (!this.logChannelId) return;
       const ch = await this.client.channels.fetch(this.logChannelId);
@@ -2189,7 +2193,15 @@ export class DiscordService {
     players: any[],
     applied: any[],
   ) {
-    this.logs.log("Match recorded", { imageUrl, players, applied });
+    this.logs.success("Match recorded");
+    this.logs.logTable(players.map(p => ({
+      Name: p.player_name,
+      Kills: p.kills,
+      Deaths: p.deaths,
+      Assists: p.assists,
+      'Obj Time': p.obj_time,
+      MVP: p.mvp ? '⭐' : ''
+    })));
     try {
       if (!this.logChannelId) return;
       const ch = await this.client.channels.fetch(this.logChannelId);
