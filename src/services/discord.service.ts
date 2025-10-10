@@ -2264,6 +2264,12 @@ export class DiscordService {
         this.tierRolesCache = { roles: tierRoles, timestamp: Date.now() };
       }
       
+      // Assign tier roles before rendering to ensure currentTier is set
+      if (tierRoles && tierRoles.length > 0) {
+        await this.assignTierRoles();
+        this.cachePlayers = this.points.getLeaderboard();
+      }
+      
       // Check animation mode and render accordingly
       const animationMode = this.config.getAnimationMode();
       const buffer = animationMode === 'animated'
