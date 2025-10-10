@@ -15,7 +15,7 @@ export class RenderService {
   width = IMAGE_WIDTH;
   height = IMAGE_HEIGHT;
 
-  async renderLeaderboardImage(players: PlayerRecord[], page = 1, discordClient?: Client, sortBy: string = "points"): Promise<Buffer> {
+  async renderLeaderboardImage(players: PlayerRecord[], page = 1, discordClient?: Client, sortBy: string = "points", tierRoles?: Array<{ name: string; roleId: string; pointsRequired: number; color?: string }>): Promise<Buffer> {
     const canvas = createCanvas(this.width, this.height);
     const ctx = canvas.getContext("2d");
 
@@ -50,12 +50,76 @@ export class RenderService {
     const start = (page - 1) * 5;
     const entries = sortedPlayers.slice(start, start + 5);
 
-    for (let i = 0; i < entries.length; i++) {
-      const rank = start + i + 1;
-      const p = entries[i];
-      const ax = 80;
-      const ay = y;
-      const radius = 36;
+    // Group entries by tier for visualization
+    const tierGroups = new Map<string, PlayerRecord[]>();
+    const noTierPlayers: PlayerRecord[] = [];
+
+    if (tierRoles && tierRoles.length > 0) {
+      for (const entry of entries) {
+        if (entry.currentTier) {
+          if (!tierGroups.has(entry.currentTier)) {
+            tierGroups.set(entry.currentTier, []);
+          }
+          tierGroups.get(entry.currentTier)!.push(entry);
+        } else {
+          noTierPlayers.push(entry);
+        }
+      }
+    }
+
+    // Render by tier if tiers exist, otherwise render normally
+    if (tierGroups.size > 0) {
+      // Render tier categories
+      const sortedTiers = Array.from(tierGroups.keys()).sort((a, b) => {
+        const tierA = tierRoles!.find(t => t.name === a);
+        const tierB = tierRoles!.find(t => t.name === b);
+        return (tierB?.pointsRequired || 0) - (tierA?.pointsRequired || 0);
+      });
+
+      for (const tierName of sortedTiers) {
+        const tierPlayers = tierGroups.get(tierName)!;
+        const tier = tierRoles!.find(t => t.name === tierName);
+        const tierColor = tier?.color || "#8943F9";
+
+        // Draw tier category header
+        ctx.fillStyle = `${tierColor}33`; // Add transparency
+        ctx.fillRect(20, y - 25, this.width - 40, 30);
+        ctx.fillStyle = tierColor;
+        ctx.font = `bold 18px "${FONT_FAMILY}"`;
+        ctx.fillText(`⭐ ${tierName}`, 30, y - 5);
+
+        y += 15;
+
+        // Render players in this tier
+        for (const p of tierPlayers) {
+          const rank = sortedPlayers.indexOf(p) + 1;
+          const ax = 80;
+          const ay = y;
+          const radius = 36;
+
+          await this.renderPlayerEntry(ctx, p, rank, ax, ay, radius, discordClient, sortBy, tierColor);
+          y += 80;
+        }
+      }
+
+      // Render players without tier
+      for (const p of noTierPlayers) {
+        const rank = sortedPlayers.indexOf(p) + 1;
+        const ax = 80;
+        const ay = y;
+        const radius = 36;
+
+        await this.renderPlayerEntry(ctx, p, rank, ax, ay, radius, discordClient, sortBy);
+        y += 80;
+      }
+    } else {
+      // Normal rendering without tier grouping
+      for (let i = 0; i < entries.length; i++) {
+        const rank = start + i + 1;
+        const p = entries[i];
+        const ax = 80;
+        const ay = y;
+        const radius = 36;
 
       // frame color
       let frame = "#FFFFFF";
@@ -138,9 +202,10 @@ export class RenderService {
         statText = `${mvpCount} MVP`;
       }
       
-      ctx.fillText(statText, 140, y + 34);
+        ctx.fillText(statText, 140, y + 34);
 
-      y += 80;
+        y += 80;
+      }
     }
 
     // Add date footer
@@ -156,6 +221,106 @@ export class RenderService {
     ctx.fillText(dateStr, 40, this.height - 20);
 
     return canvas.toBuffer("image/png");
+  }
+
+  private async renderPlayerEntry(
+    ctx: any, 
+    p: PlayerRecord, 
+    rank: number, 
+    ax: number, 
+    ay: number, 
+    radius: number, 
+    discordClient?: Client, 
+    sortBy: string = "points",
+    tierColor?: string
+  ) {
+    // frame color
+    let frame = "#FFFFFF";
+    if (rank === 1) frame = "#FFD700";
+    else if (rank === 2) frame = "#C0C0C0";
+    else if (rank === 3) frame = "#CD7F32";
+
+    // Use tier color if provided
+    if (tierColor) {
+      frame = tierColor;
+    }
+
+    // Try to load avatar and get Discord nickname
+    let avatarImage = null;
+    let displayName = p.ign;
+    let userId = p.discordId;
+    
+    // If no discordId but IGN is a mention, extract the ID
+    if (!userId && p.ign && p.ign.match(/^<@!?(\d+)>$/)) {
+      const match = p.ign.match(/^<@!?(\d+)>$/);
+      if (match) userId = match[1];
+    }
+    
+    if (userId && discordClient) {
+      try {
+        const user = await discordClient.users.fetch(userId);
+        const avatarURL = user.displayAvatarURL({ extension: 'png', size: 128 });
+        avatarImage = await loadImage(avatarURL);
+        
+        // Use Discord nickname if IGN is not set, is the same as Discord ID, or is a Discord mention
+        if (!p.ign || p.ign === userId || p.ign.match(/^<@!?\d+>$/)) {
+          displayName = user.displayName || user.username;
+        }
+      } catch (err) {
+        // Avatar fetch failed, will use placeholder
+      }
+    }
+
+    // Draw avatar or placeholder
+    if (avatarImage) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(avatarImage, ax - radius, ay - radius, radius * 2, radius * 2);
+      ctx.restore();
+    } else {
+      // Draw placeholder background circle
+      ctx.beginPath();
+      ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#111213";
+      ctx.fill();
+    }
+
+    // Draw frame
+    ctx.beginPath();
+    ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = frame;
+    ctx.stroke();
+
+    // name & stat
+    ctx.font = `20px "${FONT_FAMILY}"`;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(`${rank}. ${displayName}`, 140, ay + 6);
+    ctx.font = `16px "${FONT_FAMILY}"`;
+    ctx.fillStyle = "#BBBBBB";
+    
+    // Display different stats based on sortBy
+    let statText = `${p.points} pts`;
+    if (sortBy === "kd") {
+      const kd = this.calculateKD(p);
+      statText = `${kd.toFixed(2)} K/D`;
+    } else if (sortBy === "kills") {
+      const kills = this.getTotalKills(p);
+      statText = `${kills} kills`;
+    } else if (sortBy === "objective_time") {
+      const objTime = this.getTotalObjTime(p);
+      const minutes = Math.floor(objTime / 60);
+      const seconds = objTime % 60;
+      statText = `${minutes}:${seconds.toString().padStart(2, '0')} obj time`;
+    } else if (sortBy === "mvp") {
+      const mvpCount = this.getMVPCount(p);
+      statText = `${mvpCount} MVP`;
+    }
+    
+    ctx.fillText(statText, 140, ay + 34);
   }
 
   private getTotalKills(player: PlayerRecord): number {

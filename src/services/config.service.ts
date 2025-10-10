@@ -17,6 +17,7 @@ interface BotConfig {
     type: 'default' | 'url' | 'uploaded';
     value?: string;
   };
+  animationMode?: 'static' | 'animated';
 }
 
 @Injectable()
@@ -129,5 +130,16 @@ export class ConfigService {
     config.leaderboardBackground = background;
     this.write(config);
     this.logger.log(`Leaderboard background updated: ${background.type}`);
+  }
+
+  getAnimationMode(): 'static' | 'animated' {
+    return this.read().animationMode || 'static';
+  }
+
+  setAnimationMode(mode: 'static' | 'animated') {
+    const config = this.read();
+    config.animationMode = mode;
+    this.write(config);
+    this.logger.log(`Animation mode updated: ${mode}`);
   }
 }

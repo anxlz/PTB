@@ -44,7 +44,9 @@ export class DiscordService {
   cachePlayers = [];
   autoRecordEnabled: boolean = true; // Toggle for automatic match recording
   usernameCache: Map<string, { name: string; timestamp: number }> = new Map();
+  tierRolesCache: { roles: any[]; timestamp: number } | null = null;
   CACHE_DURATION = 300000; // 5 minutes in milliseconds
+  TIER_CACHE_DURATION = 60000; // 1 minute in milliseconds
   pendingMatches: Map<
     string,
     {
@@ -598,7 +600,7 @@ export class DiscordService {
                   inline: false,
                 },
               )
-              .setColor(0x00ff00)
+              .setColor(0x8943f9)
               .setTimestamp();
 
             await interaction.reply({ embeds: [embed] });
@@ -778,7 +780,7 @@ export class DiscordService {
                   inline: false,
                 },
               )
-              .setColor(0x00ff00)
+              .setColor(0x8943f9)
               .setTimestamp();
 
             await interaction.editReply({ embeds: [embed] });
@@ -827,6 +829,25 @@ export class DiscordService {
                 content: "❌ Could not extract text from image.",
               });
               return;
+            }
+
+            // Log OCR text to log channel
+            if (this.logChannelId) {
+              try {
+                const logChannel = await this.client.channels.fetch(this.logChannelId);
+                if (logChannel && "send" in logChannel) {
+                  const ocrEmbed = new EmbedBuilder()
+                    .setTitle("📝 OCR Text Extracted")
+                    .setDescription(`\`\`\`\n${ocrText.substring(0, 4000)}\`\`\``)
+                    .setImage(imageData[0].url)
+                    .setColor(0x8943f9)
+                    .setTimestamp()
+                    .setFooter({ text: `Requested by ${interaction.user.tag}` });
+                  await (logChannel as any).send({ embeds: [ocrEmbed] });
+                }
+              } catch (err) {
+                this.logger.error("Failed to log OCR text", err);
+              }
             }
 
             // Extract scoreboard
@@ -1177,6 +1198,9 @@ export class DiscordService {
           }
 
           this.config.setTierRoles(tiers);
+          
+          // Invalidate tier roles cache
+          this.tierRolesCache = null;
 
           const tierList = tiers
             .map((t) => `<@&${t.roleId}>: ${t.pointsRequired} points`)
@@ -1243,6 +1267,26 @@ export class DiscordService {
 
           await interaction.reply({
             content: `✅ Leaderboard background changed to: **${type}**${background.value ? `\n${background.value}` : ''}`,
+            ephemeral: true,
+          });
+
+          this.cachePlayers = this.points.getLeaderboard();
+          await this.postOrUpdateLeaderboard();
+        } else if (name === "toggleanimation") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
+            return;
+          }
+
+          const mode = interaction.options.getString("mode", true) as 'static' | 'animated';
+          this.config.setAnimationMode(mode);
+          
+          const modeText = mode === 'static' ? 'Static Image' : 'Animated GIF (with glowing avatars)';
+          await interaction.reply({
+            content: `✅ Leaderboard display mode changed to: **${modeText}**${mode === 'animated' ? '\n\n⚠️ Note: Animated mode with glowing effects is currently in development. For now, static images will be used.' : ''}`,
             ephemeral: true,
           });
 
@@ -1921,6 +1965,23 @@ export class DiscordService {
             },
           ],
         },
+        {
+          name: "toggleanimation",
+          description: "Toggle between static images and animated leaderboard (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            {
+              name: "mode",
+              description: "Display mode",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "Static Image", value: "static" },
+                { name: "Animated GIF (with glowing avatars)", value: "animated" },
+              ],
+            },
+          ],
+        },
       ];
       await rest.put(
         Routes.applicationCommands(process.env.BOT_CLIENT_ID || ""),
@@ -1946,7 +2007,7 @@ export class DiscordService {
           { name: "Reason", value: reason, inline: false },
           { name: "Image URL", value: imageUrl, inline: false },
         )
-        .setColor(0xff0000)
+        .setColor(0x8943f9)
         .setTimestamp();
 
       await (ch as any).send({ embeds: [embed] });
@@ -2010,7 +2071,7 @@ export class DiscordService {
             inline: false,
           },
         )
-        .setColor(0xffa500)
+        .setColor(0x8943f9)
         .setTimestamp();
 
       // Create 5 gray buttons with number emojis
@@ -2194,11 +2255,21 @@ export class DiscordService {
       if (!ch || !("send" in ch)) return;
       const totalPages = Math.max(1, Math.ceil(this.cachePlayers.length / 5));
       this.currentPage = Math.min(this.currentPage, totalPages);
+      // Use cached tier roles if available and not expired
+      let tierRoles;
+      if (this.tierRolesCache && (Date.now() - this.tierRolesCache.timestamp < this.TIER_CACHE_DURATION)) {
+        tierRoles = this.tierRolesCache.roles;
+      } else {
+        tierRoles = this.config.getTierRoles();
+        this.tierRolesCache = { roles: tierRoles, timestamp: Date.now() };
+      }
+      
       const buffer = await this.renderer.renderLeaderboardImage(
         this.cachePlayers,
         this.currentPage,
         this.client,
         this.currentSortBy,
+        tierRoles,
       );
       const attachment = new AttachmentBuilder(buffer, {
         name: "leaderboard.png",

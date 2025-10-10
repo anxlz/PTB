@@ -143,32 +143,50 @@ export class PointsService {
     return rec;
   }
 
-  addPointsByIGN(ign: string, pts: number, meta?: any): { record: any, gameId: string } {
-    const data = this.read();
+  private findOrCreatePlayer(data: PlayerRecord[], ign: string, discordId?: string): PlayerRecord {
+    // Extract Discord ID from mention format if ign is a mention
+    let extractedDiscordId = discordId;
+    const mentionMatch = ign.match(/^<@!?(\d+)>$/);
+    if (mentionMatch) {
+      extractedDiscordId = mentionMatch[1];
+    } else if (/^\d{17,19}$/.test(ign)) {
+      extractedDiscordId = ign;
+    }
     
-    // First, try to find by exact IGN match
-    let rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
-    
-    // If not found, check if this IGN is actually a Discord ID or mention
-    if (!rec) {
-      // Check if it's a Discord mention format: <@123456> or <@!123456>
-      const mentionMatch = ign.match(/^<@!?(\d+)>$/);
-      if (mentionMatch) {
-        const discordId = mentionMatch[1];
-        rec = data.find((p) => p.discordId === discordId);
-      } else if (/^\d{17,19}$/.test(ign)) {
-        // Check if it's a raw Discord ID (17-19 digits)
-        rec = data.find((p) => p.discordId === ign);
+    // Try to find existing record by Discord ID first (most reliable)
+    if (extractedDiscordId) {
+      const byDiscordId = data.find((p) => p.discordId === extractedDiscordId);
+      if (byDiscordId) {
+        return byDiscordId;
       }
     }
     
-    if (!rec) {
-      // Create new record only if no matching record found
-      rec = { ign, points: pts, history: [] };
-      data.push(rec);
-    } else {
-      rec.points = (rec.points || 0) + pts;
+    // Try to find by IGN
+    const byIgn = data.find((p) => p.ign && p.ign.toLowerCase() === ign.toLowerCase());
+    if (byIgn) {
+      // If we have a Discord ID but the record doesn't, link it
+      if (extractedDiscordId && !byIgn.discordId) {
+        byIgn.discordId = extractedDiscordId;
+      }
+      return byIgn;
     }
+    
+    // Create new record
+    const newRecord: PlayerRecord = {
+      discordId: extractedDiscordId,
+      ign,
+      points: 0,
+      history: []
+    };
+    data.push(newRecord);
+    return newRecord;
+  }
+
+  addPointsByIGN(ign: string, pts: number, meta?: any): { record: any, gameId: string } {
+    const data = this.read();
+    const rec = this.findOrCreatePlayer(data, ign);
+    
+    rec.points = (rec.points || 0) + pts;
     rec.history = rec.history || [];
     const gameId = this.generateGameId();
     rec.history.push({ gameId, pts, meta, time: new Date().toISOString() });
@@ -178,30 +196,9 @@ export class PointsService {
 
   setPointsByIGN(ign: string, pts: number, meta?: any) {
     const data = this.read();
+    const rec = this.findOrCreatePlayer(data, ign);
     
-    // First, try to find by exact IGN match
-    let rec = data.find((p) => p.ign.toLowerCase() === ign.toLowerCase());
-    
-    // If not found, check if this IGN is actually a Discord ID or mention
-    if (!rec) {
-      // Check if it's a Discord mention format: <@123456> or <@!123456>
-      const mentionMatch = ign.match(/^<@!?(\d+)>$/);
-      if (mentionMatch) {
-        const discordId = mentionMatch[1];
-        rec = data.find((p) => p.discordId === discordId);
-      } else if (/^\d{17,19}$/.test(ign)) {
-        // Check if it's a raw Discord ID (17-19 digits)
-        rec = data.find((p) => p.discordId === ign);
-      }
-    }
-    
-    if (!rec) {
-      // Create new record only if no matching record found
-      rec = { ign, points: pts, history: [] };
-      data.push(rec);
-    } else {
-      rec.points = pts;
-    }
+    rec.points = pts;
     rec.history = rec.history || [];
     const gameId = this.generateGameId();
     rec.history.push({ gameId, action: "set", pts, meta, time: new Date().toISOString() });

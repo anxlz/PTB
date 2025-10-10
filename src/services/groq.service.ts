@@ -36,8 +36,12 @@ export class GroqService {
   }
 
   async extractScoreboard(ocrText: string): Promise<any[] | null> {
-    const prompt = `You are analyzing an in-game scoreboard image. Extract each player entry as JSON with the fields:
-- player_name
+    const prompt = `You are analyzing an in-game scoreboard image. IMPORTANT: Extract ONLY the BLUE TEAM players (5 players from blue side), DO NOT extract red team players (0 players from red side).
+
+DO NOT ROOT CHANGE the player names or any data - extract exactly as shown in the scoreboard.
+
+Extract each BLUE TEAM player entry as JSON with the fields:
+- player_name (exact name from blue team, no modifications)
 - kills (integer)
 - negative/positive (0,1)
 - deaths (integer)
@@ -45,12 +49,15 @@ export class GroqService {
 - rating (float, optional)
 - obj_time (objective time in mm:ss, optional)
 
-Return output as a single JSON array exactly, nothing else. If a value is missing, set it to null.
+Return output as a single JSON array of exactly 5 blue team players, nothing else. If a value is missing, set it to null.
 
 Example:
 [
   {"player_name":"Alpha","kills":15,"deaths":7,"assists":3,"rating":1.25,"obj_time":"01:32"},
-  {"player_name":"Bravo","kills":10,"deaths":10,"assists":5,"rating":0.95,"obj_time":"00:45"}
+  {"player_name":"Bravo","kills":10,"deaths":10,"assists":5,"rating":0.95,"obj_time":"00:45"},
+  {"player_name":"Charlie","kills":8,"deaths":12,"assists":2,"rating":0.75,"obj_time":"01:15"},
+  {"player_name":"Delta","kills":12,"deaths":8,"assists":4,"rating":1.10,"obj_time":"00:55"},
+  {"player_name":"Echo","kills":6,"deaths":11,"assists":3,"rating":0.65,"obj_time":"01:05"}
 ]`;
 
     const content = await this.callChat(
