@@ -13,6 +13,7 @@ interface BotConfig {
     pointsRequired: number;
   }>;
   ocrProvider?: 'tesseract' | 'google';
+  aiProvider?: 'google' | 'groq';
   leaderboardBackground?: {
     type: 'default' | 'url' | 'uploaded';
     value?: string;
@@ -141,5 +142,16 @@ export class ConfigService {
     config.animationMode = mode;
     this.write(config);
     this.logger.log(`Animation mode updated: ${mode}`);
+  }
+
+  getAIProvider(): 'google' | 'groq' {
+    return this.read().aiProvider || 'google';
+  }
+
+  setAIProvider(provider: 'google' | 'groq') {
+    const config = this.read();
+    config.aiProvider = provider;
+    this.write(config);
+    this.logger.log(`AI provider updated: ${provider}`);
   }
 }

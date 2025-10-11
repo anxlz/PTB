@@ -3,6 +3,11 @@
 ## Overview
 This Discord bot, built with NestJS and TypeScript, automatically tracks game match scores from screenshots. It leverages Tesseract.js for free OCR and Groq AI (using llama-3.3-70b-versatile) for intelligent scoreboard parsing and point assignment. Its purpose is to automate player stat extraction, assign points based on performance, maintain a paginated leaderboard, and provide slash commands for manual score management. The project aims to provide a fully functional, 24/7 operational bot that enhances competitive gaming communities by automating scorekeeping and leaderboard management.
 
+## Recent Changes (October 11, 2025)
+1. **Google AI Integration** - Added Google AI (Gemini 2.5 Flash) as the primary AI provider for scoreboard extraction and points calculation. Google Cloud Vision API is used for OCR when configured.
+2. **AI Provider Switching** - Added `/switchai` slash command (Admin only) to switch between Google AI (Gemini) and Groq (Llama) for intelligent scoreboard parsing and point assignment.
+3. **Dual AI Provider Support** - The bot now supports both Google AI and Groq AI, with Google AI set as the default provider. The system automatically falls back to Groq if Google AI is unavailable.
+
 ## Recent Changes (October 10, 2025)
 1. **Animated Leaderboard with Glowing Avatars** - Implemented GIF animation mode with pulsing glow effects for top 3 players (gold, silver, bronze). Uses gifencoder for smooth 8-frame animations.
 2. **Tier Group Display Fix** - Fixed tier groups not showing on leaderboard by ensuring tier roles are assigned before rendering.
@@ -25,12 +30,12 @@ This Discord bot, built with NestJS and TypeScript, automatically tracks game ma
 ### Tech Stack
 - **Framework**: NestJS with TypeScript
 - **Discord**: discord.js v14
-- **AI/ML**: Groq AI (llama-3.3-70b-versatile), Tesseract.js (free OCR)
+- **AI/ML**: Google AI (Gemini 2.5 Flash - primary), Groq AI (llama-3.3-70b-versatile - optional), Google Cloud Vision API (OCR), Tesseract.js (free OCR)
 - **Rendering**: Node-Canvas for leaderboard images with Discord avatars
 - **Runtime**: Node.js 20 with ts-node
 
 ### Core Features
-- **Automatic Score Tracking**: Monitors multiple Discord channels for screenshot uploads, extracts text using Tesseract.js (blue team only, 5 players), parses scoreboard data with Groq AI, assigns performance-based points, updates the leaderboard, and logs both results and OCR text to designated channels. Includes 2x image upscaling and noise reduction for enhanced OCR quality. OCR prompt includes "do not root change" instruction for accuracy.
+- **Automatic Score Tracking**: Monitors multiple Discord channels for screenshot uploads, extracts text using configurable OCR (Google Cloud Vision or Tesseract.js), parses scoreboard data with configurable AI (Google AI Gemini or Groq), assigns performance-based points, updates the leaderboard, and logs both results and OCR text to designated channels. Includes 2x image upscaling and noise reduction for enhanced OCR quality. OCR prompt includes "do not root change" instruction for accuracy.
 - **Slash Commands**: Comprehensive set of commands for leaderboard display, player management (IGN linking, adding/editing/removing points, blacklisting, hiding), game record editing, manual score recording, and animation toggle.
 - **Leaderboard System**: Persistent JSON storage for player data, paginated display with tier grouping and colored backgrounds, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP, Tier), custom rendered images with Discord avatars, and visual indicators for top players. Supports both static images and fully animated GIFs with pulsing glow effects for top 3 players (gold for 1st, silver for 2nd, bronze for 3rd).
 - **24/7 Uptime Support**: Includes an HTTP server with a `/health` endpoint for external monitoring services like UptimeRobot to ensure continuous operation.
@@ -52,6 +57,8 @@ This Discord bot, built with NestJS and TypeScript, automatically tracks game ma
 ## External Dependencies
 
 - **Discord API**: Via `discord.js` for bot interaction, message handling, and user data.
-- **Groq AI**: Used for intelligent scoreboard parsing and point assignment, utilizing the `llama-3.3-70b-versatile` model. Requires `GROQ_API_KEY`.
-- **Tesseract.js**: Open-source JavaScript OCR library for extracting text from images.
+- **Google AI (Gemini)**: Primary AI provider for intelligent scoreboard parsing and point assignment, using the `gemini-2.5-flash` model. Requires `GOOGLE_API_KEY`.
+- **Groq AI**: Optional AI provider for intelligent scoreboard parsing and point assignment, utilizing the `llama-3.3-70b-versatile` model. Requires `GROQ_API_KEY`.
+- **Google Cloud Vision API**: Cloud-based OCR for extracting text from images. Uses the same `GOOGLE_API_KEY`.
+- **Tesseract.js**: Open-source JavaScript OCR library for extracting text from images (fallback when Google Vision is not configured).
 - **Node-Canvas**: Used for rendering custom leaderboard images with avatars and text.

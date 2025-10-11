@@ -17,6 +17,7 @@ import dotenv from "dotenv";
 import { TesseractService } from "./tesseract.service";
 import { GoogleVisionService } from "./googlevision.service";
 import { GroqService } from "./groq.service";
+import { GoogleAIService } from "./google-ai.service";
 import { PointsService } from "./points.service";
 import { RenderService } from "./render.service";
 import { LogsService } from "./logs.service";
@@ -32,6 +33,7 @@ export class DiscordService {
   ocr: TesseractService;
   googleVision: GoogleVisionService;
   groq: GroqService;
+  googleAI: GoogleAIService;
   points: PointsService;
   renderer: RenderService;
   logs: LogsService;
@@ -82,6 +84,7 @@ export class DiscordService {
     this.ocr = new TesseractService();
     this.googleVision = new GoogleVisionService();
     this.groq = new GroqService();
+    this.googleAI = new GoogleAIService();
     this.points = new PointsService();
     this.renderer = new RenderService();
     this.logs = new LogsService();
@@ -114,6 +117,14 @@ export class DiscordService {
       return this.googleVision;
     }
     return this.ocr;
+  }
+
+  private getAIService() {
+    const provider = this.config.getAIProvider();
+    if (provider === "google" && this.googleAI.isAvailable()) {
+      return this.googleAI;
+    }
+    return this.groq;
   }
 
   async setup() {
@@ -159,7 +170,8 @@ export class DiscordService {
           return;
         }
 
-        const players = await this.groq.extractScoreboard(ocrText);
+        const aiService = this.getAIService();
+        const players = await aiService.extractScoreboard(ocrText);
         if (!players || players.length === 0) {
           await this.logInvalid(msg, url, "Could not extract scoreboard JSON");
           return;
@@ -173,10 +185,10 @@ export class DiscordService {
               ? 1
               : 0;
         }
-        // decide points via Groq AI
-        const pointsDecisions = await this.groq.decidePointsForPlayers(players);
+        // decide points via AI
+        const pointsDecisions = await aiService.decidePointsForPlayers(players);
         if (!pointsDecisions) {
-          await this.logInvalid(msg, url, "Groq could not decide points");
+          await this.logInvalid(msg, url, "AI could not decide points");
           return;
         }
 
@@ -646,8 +658,9 @@ export class DiscordService {
           }
 
           try {
+            const aiService = this.getAIService();
             const pointsDecisions =
-              await this.groq.decidePointsForPlayers(players);
+              await aiService.decidePointsForPlayers(players);
 
             // Mark 1st place as MVP
             if (
@@ -794,7 +807,7 @@ export class DiscordService {
           const p5 = interaction.options.getUser("player5", true);
 
           try {
-            // Use configured OCR provider + Groq AI text analysis
+            // Use configured OCR provider + AI text analysis
             const ocrService = await this.getOCRService();
             const ocrText = await ocrService.extractTextFromImageUrl(
               imageAttachment.url,
@@ -806,7 +819,8 @@ export class DiscordService {
               return;
             }
 
-            const players = await this.groq.extractScoreboard(ocrText);
+            const aiService = this.getAIService();
+            const players = await aiService.extractScoreboard(ocrText);
             if (!players || players.length < 5) {
               await interaction.editReply({
                 content: "Could not extract valid scoreboard data from image.",
@@ -831,7 +845,7 @@ export class DiscordService {
             }
 
             // Calculate points
-            const pointsDecisions = await this.groq.decidePointsForPlayers(
+            const pointsDecisions = await aiService.decidePointsForPlayers(
               players.slice(0, 5),
             );
             if (!pointsDecisions) {
@@ -952,7 +966,8 @@ export class DiscordService {
             }
 
             // Extract scoreboard
-            const players = await this.groq.extractScoreboard(ocrText);
+            const aiService = this.getAIService();
+            const players = await aiService.extractScoreboard(ocrText);
             if (!players || players.length === 0) {
               await interaction.editReply({
                 content:
@@ -971,11 +986,11 @@ export class DiscordService {
                   : 0;
             }
 
-            // Decide points via Groq AI (optional - continue even if it fails)
+            // Decide points via AI (optional - continue even if it fails)
             let pointsDecisions = null;
             let pointsError = false;
             try {
-              pointsDecisions = await this.groq.decidePointsForPlayers(players);
+              pointsDecisions = await aiService.decidePointsForPlayers(players);
               if (!pointsDecisions) {
                 this.logger.warn(
                   "Could not calculate points, continuing without points",
@@ -1349,6 +1364,25 @@ export class DiscordService {
 
           await interaction.reply({
             content: `✅ OCR provider switched to: **${provider === "tesseract" ? "Tesseract (Local)" : "Google Cloud Vision"}**`,
+            ephemeral: true,
+          });
+        } else if (name === "switchai") {
+          if (!interaction.memberPermissions?.has("Administrator")) {
+            await interaction.reply({
+              content: "❌ You must be an administrator to use this command.",
+              ephemeral: true,
+            });
+            return;
+          }
+
+          const provider = interaction.options.getString("provider", true) as
+            | "google"
+            | "groq";
+          this.config.setAIProvider(provider);
+
+          const providerName = provider === "google" ? "Google AI (Gemini)" : "Groq (Llama)";
+          await interaction.reply({
+            content: `✅ AI provider switched to: **${providerName}**\n\nThis provider will now be used for:\n• Extracting scoreboard data from OCR text\n• Calculating points based on player performance`,
             ephemeral: true,
           });
         } else if (name === "changebackground") {
@@ -2069,6 +2103,23 @@ export class DiscordService {
               choices: [
                 { name: "Tesseract (Local)", value: "tesseract" },
                 { name: "Google Cloud Vision", value: "google" },
+              ],
+            },
+          ],
+        },
+        {
+          name: "switchai",
+          description: "Switch between AI providers for points calculation (Admin only)",
+          default_member_permissions: "0",
+          options: [
+            {
+              name: "provider",
+              description: "AI provider to use",
+              type: 3,
+              required: true,
+              choices: [
+                { name: "Google AI (Gemini)", value: "google" },
+                { name: "Groq (Llama)", value: "groq" },
               ],
             },
           ],
