@@ -239,9 +239,12 @@ export class RenderService {
     const encoder = new GifEncoder(this.width, this.height);
     const stream: any[] = [];
     
-    const readStream = encoder.createReadStream();
-    readStream.on('data', (chunk: any) => stream.push(chunk));
-    readStream.on('end', () => {});
+    // Properly handle the stream with a Promise
+    const streamPromise = new Promise<void>((resolve) => {
+      const readStream = encoder.createReadStream();
+      readStream.on('data', (chunk: any) => stream.push(chunk));
+      readStream.on('end', () => resolve());
+    });
 
     encoder.start();
     encoder.setRepeat(0); // 0 for infinite loop
@@ -382,7 +385,13 @@ export class RenderService {
     }
 
     encoder.finish();
-    return Buffer.concat(stream);
+    
+    // Wait for the stream to finish before returning the buffer
+    await streamPromise;
+    
+    const buffer = Buffer.concat(stream);
+    console.log(`[RenderService] Generated animated GIF: ${buffer.length} bytes, ${frames} frames`);
+    return buffer;
   }
 
   private async renderPlayerEntryAnimated(
