@@ -37,7 +37,7 @@ export class GoogleAIService {
         config: {
           systemInstruction: systemInstruction,
           temperature: 0.2,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 4096,
         },
       });
 
@@ -137,7 +137,7 @@ Example:
       return parsed;
     } catch (err) {
       this.logger.error("Failed parse scoreboard JSON from Google AI", err);
-      this.logger.error(`Content was: ${content.substring(0, 500)}`);
+      this.logger.error(`Full content length: ${content.length}, Full cleaned content: ${this.stripMarkdownCodeFences(content)}`);
       return null;
     }
   }
