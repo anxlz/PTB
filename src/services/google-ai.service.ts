@@ -41,6 +41,12 @@ export class GoogleAIService {
         },
       });
 
+      this.logger.debug(`API Response received: ${JSON.stringify(response).substring(0, 200)}`);
+      
+      if (!response.text) {
+        this.logger.warn(`Response has no text property. Response keys: ${Object.keys(response).join(', ')}`);
+      }
+
       return response.text || null;
     } catch (err) {
       this.logger.error("Google AI request failed", err);
