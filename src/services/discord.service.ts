@@ -132,7 +132,7 @@ export class DiscordService {
     // register commands
     await this.registerSlashCommands();
 
-    this.client.once("ready", async () => {
+    this.client.once("clientReady", async () => {
       this.logger.log(`Discord ready: ${this.client.user?.tag}`);
 
       // ensure initial leaderboard post (will update status after loading players)
