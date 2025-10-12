@@ -51,14 +51,22 @@ export class GoogleAIService {
         extractedText = response.text;
       } else if (response.candidates && response.candidates.length > 0) {
         // New Gemini API structure: response.candidates[0].content.parts[0].text
-        const candidate = response.candidates[0];
+        const candidate: any = response.candidates[0];
+        this.logger.debug(`Candidate structure: ${JSON.stringify(candidate).substring(0, 300)}`);
+        
         if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
           extractedText = candidate.content.parts[0].text;
+        } else if (candidate.text) {
+          // Sometimes text is directly on the candidate
+          extractedText = candidate.text;
         }
       }
       
       if (!extractedText) {
         this.logger.warn(`Could not extract text from response. Response keys: ${Object.keys(response).join(', ')}`);
+        if (response.candidates && response.candidates.length > 0) {
+          this.logger.warn(`Candidate[0] keys: ${Object.keys(response.candidates[0]).join(', ')}`);
+        }
         return null;
       }
 
