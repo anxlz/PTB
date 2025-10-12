@@ -12,9 +12,14 @@ export class GoogleVisionService {
 
   private initializeClient() {
     try {
-      if (process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.GOOGLE_CLOUD_API_KEY) {
+      if (process.env.GOOGLE_CLOUD_API_KEY) {
+        this.client = new ImageAnnotatorClient({
+          apiKey: process.env.GOOGLE_CLOUD_API_KEY,
+        });
+        this.logger.log("Google Cloud Vision client initialized successfully with API key");
+      } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
         this.client = new ImageAnnotatorClient();
-        this.logger.log("Google Cloud Vision client initialized successfully");
+        this.logger.log("Google Cloud Vision client initialized successfully with service account");
       } else {
         this.logger.warn("Google Cloud Vision credentials not found. Using Tesseract instead.");
       }
