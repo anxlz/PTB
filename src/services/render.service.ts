@@ -56,7 +56,7 @@ export class RenderService {
     ctx.font = `bold 36px "${FONT_FAMILY}"`;
     ctx.fillText("🏆 Leaderboard", 40, 60);
 
-    let y = 120;
+    let y = 145; // Increased spacing from title
     const start = (page - 1) * 5;
     const entries = sortedPlayers.slice(start, start + 5);
 
@@ -108,7 +108,7 @@ export class RenderService {
           const radius = 36;
 
           await this.renderPlayerEntry(ctx, p, rank, ax, ay, radius, discordClient, sortBy, tierColor);
-          y += 80;
+          y += 75; // Reduced spacing between users
         }
       }
 
@@ -120,7 +120,7 @@ export class RenderService {
         const radius = 36;
 
         await this.renderPlayerEntry(ctx, p, rank, ax, ay, radius, discordClient, sortBy);
-        y += 80;
+        y += 75; // Reduced spacing between users
       }
     } else {
       // Normal rendering without tier grouping
@@ -216,7 +216,7 @@ export class RenderService {
       
         ctx.fillText(statText, 140, y + 34);
 
-        y += 80;
+        y += 75; // Reduced spacing between users
       }
     }
 
@@ -293,7 +293,7 @@ export class RenderService {
       ctx.font = `bold 36px "${FONT_FAMILY}"`;
       ctx.fillText("🏆 Leaderboard", 40, 60);
 
-      let y = 120;
+      let y = 145; // Increased spacing from title
       const start = (page - 1) * 5;
       const entries = sortedPlayers.slice(start, start + 5);
 
@@ -343,7 +343,7 @@ export class RenderService {
             const radius = 36;
 
             await this.renderPlayerEntryAnimated(ctx, p, rank, ax, ay, radius, discordClient, sortBy, tierColor, frame, frames);
-            y += 80;
+            y += 75; // Reduced spacing between users
           }
         }
 
@@ -354,7 +354,7 @@ export class RenderService {
           const radius = 36;
 
           await this.renderPlayerEntryAnimated(ctx, p, rank, ax, ay, radius, discordClient, sortBy, undefined, frame, frames);
-          y += 80;
+          y += 75; // Reduced spacing between users
         }
       } else {
         for (let i = 0; i < entries.length; i++) {
@@ -365,7 +365,7 @@ export class RenderService {
           const radius = 36;
 
           await this.renderPlayerEntryAnimated(ctx, p, rank, ax, ay, radius, discordClient, sortBy, undefined, frame, frames);
-          y += 80;
+          y += 75; // Reduced spacing between users
         }
       }
 
