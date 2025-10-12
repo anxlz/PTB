@@ -44,3 +44,8 @@ credentials/
 # Temporary files
 *.tmp
 *.temp
+
+# Deployment
+discord-bot-deploy.tar.gz
+setup-vm.sh
+.gcloud/
