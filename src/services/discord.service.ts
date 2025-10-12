@@ -8,6 +8,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
+  MessageFlags,
   REST,
   Routes,
   Interaction,
@@ -254,7 +255,7 @@ export class DiscordService {
             if (!pendingMatch) {
               await interaction.reply({
                 content: "Match data expired or already processed.",
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -271,7 +272,7 @@ export class DiscordService {
               await interaction.reply({
                 content:
                   "No players available. Players must use /setign first.",
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -291,7 +292,7 @@ export class DiscordService {
             await interaction.reply({
               content: `Select player for rank ${rank}:`,
               components: [row],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -324,7 +325,7 @@ export class DiscordService {
             if (!pendingResult) {
               await interaction.followUp({
                 content: "❌ Result data expired.",
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -334,7 +335,7 @@ export class DiscordService {
               if (!channel || !("send" in channel)) {
                 await interaction.followUp({
                   content: "❌ Could not access the selected channel.",
-                  ephemeral: true,
+                  flags: MessageFlags.Ephemeral,
                 });
                 return;
               }
@@ -453,12 +454,12 @@ export class DiscordService {
 
               await interaction.followUp({
                 content: `✅ ${pendingResult.imageData.length} scoreboard(s) sent to <#${channelId}>`,
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
             } catch (err: any) {
               await interaction.followUp({
                 content: `❌ Error sending to channel: ${err.message}`,
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
             }
             return;
@@ -473,7 +474,7 @@ export class DiscordService {
             if (!pendingMatch) {
               await interaction.reply({
                 content: "Match data expired.",
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -481,7 +482,7 @@ export class DiscordService {
             pendingMatch.tags.set(rank, selectedIgn);
             await interaction.reply({
               content: `Tagged rank ${rank} as **${selectedIgn}**`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
 
             // Check if all 5 players are tagged
@@ -501,14 +502,14 @@ export class DiscordService {
           const rec = this.points.setIGN(interaction.user.id, ign);
           await interaction.reply({
             content: `IGN set to **${ign}**`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         } else if (name === "addpoints") {
           if (!this.hasManagerPermission(interaction)) {
             await interaction.reply({
               content:
                 "❌ You don't have permission to use this command. Only managers can add points.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -537,7 +538,7 @@ export class DiscordService {
           const result = this.points.addPointsByIGN(ign, pts, meta);
           await interaction.reply({
             content: `Added ${pts} points to **${ign}**. New total: ${result.record.points}`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
@@ -546,7 +547,7 @@ export class DiscordService {
             await interaction.reply({
               content:
                 "❌ You don't have permission to use this command. Only managers can edit points.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -574,7 +575,7 @@ export class DiscordService {
           const rec = this.points.setPointsByIGN(ign, pts, meta);
           await interaction.reply({
             content: `Set points for **${ign}** to ${pts}.`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
@@ -583,7 +584,7 @@ export class DiscordService {
             await interaction.reply({
               content:
                 "❌ You don't have permission to use this command. Only managers can remove players.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -592,7 +593,7 @@ export class DiscordService {
           this.points.removePlayerByIGN(ign);
           await interaction.reply({
             content: `Removed ${ign} from leaderboard.`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           this.cachePlayers = this.points.getLeaderboard();
           await this.postOrUpdateLeaderboard();
@@ -601,7 +602,7 @@ export class DiscordService {
             await interaction.reply({
               content:
                 "❌ You don't have permission to use this command. Only managers can record matches manually.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -627,7 +628,7 @@ export class DiscordService {
             if (parts.length !== 4) {
               await interaction.reply({
                 content: `Invalid stats format for player ${i}. Expected: kills,deaths,assists,obj_time_sec (e.g., 10,5,3,45)`,
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -652,7 +653,7 @@ export class DiscordService {
           if (players.length === 0) {
             await interaction.reply({
               content: "No player data provided!",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -732,7 +733,7 @@ export class DiscordService {
           } catch (err: any) {
             await interaction.reply({
               content: `Error processing scoreboard: ${err.message}`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           }
         } else if (name === "profile") {
@@ -789,7 +790,7 @@ export class DiscordService {
             await interaction.reply({
               content:
                 "❌ You don't have permission to use this command. Only managers can record matches from images.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -926,7 +927,7 @@ export class DiscordService {
             });
           }
         } else if (name === "sendresult") {
-          await interaction.deferReply({ ephemeral: true });
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
           try {
             // Collect all images and titles
@@ -1088,17 +1089,17 @@ export class DiscordService {
           if (action === "add") {
             await interaction.reply({
               content: `Blacklisted **${ign}**. (Feature coming soon)`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           } else if (action === "remove") {
             await interaction.reply({
               content: `Removed **${ign}** from blacklist. (Feature coming soon)`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           } else if (action === "hide") {
             await interaction.reply({
               content: `Hidden **${ign}** from leaderboard. (Feature coming soon)`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           }
         } else if (name === "resetleaderboard") {
@@ -1115,12 +1116,12 @@ export class DiscordService {
             }
             await interaction.reply({
               content: "Reset all leaderboard data!",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           } else {
             await interaction.reply({
               content: `Reset ${category} leaderboard. (Feature coming soon)`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           }
 
@@ -1131,7 +1132,7 @@ export class DiscordService {
             await interaction.reply({
               content:
                 "❌ You don't have permission to use this command. Only managers can edit game records.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1155,14 +1156,14 @@ export class DiscordService {
           if (success) {
             await interaction.reply({
               content: `Updated game record **${gameId}** for **${ign}**.`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             this.cachePlayers = this.points.getLeaderboard();
             await this.postOrUpdateLeaderboard();
           } else {
             await interaction.reply({
               content: `Game record **${gameId}** not found for player **${ign}**.`,
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           }
         } else if (name === "autorecord") {
@@ -1173,18 +1174,18 @@ export class DiscordService {
             await interaction.reply({
               content:
                 "✅ Automatic match recording is now **enabled**. Images posted in the results channel will be automatically processed.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           } else if (action === "disable") {
             this.autoRecordEnabled = false;
             await interaction.reply({
               content:
                 "⏸️ Automatic match recording is now **disabled**. Images will not be processed automatically. Use `/recordimage` to manually record matches.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
           }
         } else if (name === "mergeduplicates") {
-          await interaction.deferReply({ ephemeral: true });
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
           const beforeCount = this.points.getLeaderboard().length;
           const totalRecords = this.points.mergeDuplicates();
           const afterCount = this.points.getLeaderboard().length;
@@ -1206,12 +1207,12 @@ export class DiscordService {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
 
-          await interaction.deferReply({ ephemeral: true });
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
           const data = this.points.getLeaderboard();
           for (const player of data) {
             this.points.removePlayerByIGN(player.ign);
@@ -1225,7 +1226,7 @@ export class DiscordService {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1235,13 +1236,13 @@ export class DiscordService {
           this.logChannelId = channel.id;
           await interaction.reply({
             content: `✅ Log channel set to <#${channel.id}>`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         } else if (name === "setleaderboard") {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1254,7 +1255,7 @@ export class DiscordService {
           this.leaderboardMessageId = undefined;
           await interaction.reply({
             content: `✅ Leaderboard channel set to <#${channel.id}>. Posting leaderboard...`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
 
           // Post leaderboard in new channel
@@ -1264,7 +1265,7 @@ export class DiscordService {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1273,13 +1274,13 @@ export class DiscordService {
           this.config.setManagerRoleId(role.id);
           await interaction.reply({
             content: `✅ Manager role set to <@&${role.id}>. Members with this role can now use manager commands.`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         } else if (name === "setresultschannels") {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1300,13 +1301,13 @@ export class DiscordService {
           const channelMentions = channelIds.map((id) => `<#${id}>`).join(", ");
           await interaction.reply({
             content: `✅ Results channels set to: ${channelMentions}\nThe bot will now monitor these channels for match screenshots.`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         } else if (name === "settierroles") {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1342,7 +1343,7 @@ export class DiscordService {
             .join("\n");
           await interaction.reply({
             content: `✅ Tier roles configured:\n${tierList}`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
 
           await this.assignTierRoles();
@@ -1352,7 +1353,7 @@ export class DiscordService {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1364,13 +1365,13 @@ export class DiscordService {
 
           await interaction.reply({
             content: `✅ OCR provider switched to: **${provider === "tesseract" ? "Tesseract (Local)" : "Google Cloud Vision"}**`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         } else if (name === "switchai") {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1383,13 +1384,13 @@ export class DiscordService {
           const providerName = provider === "google" ? "Google AI (Gemini)" : "Groq (Llama)";
           await interaction.reply({
             content: `✅ AI provider switched to: **${providerName}**\n\nThis provider will now be used for:\n• Extracting scoreboard data from OCR text\n• Calculating points based on player performance`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         } else if (name === "changebackground") {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1404,7 +1405,7 @@ export class DiscordService {
           if (type === "url" && !value) {
             await interaction.reply({
               content: "❌ Please provide a URL when using URL type.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1412,7 +1413,7 @@ export class DiscordService {
           if (type === "image" && !image) {
             await interaction.reply({
               content: "❌ Please upload an image when using image type.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1431,7 +1432,7 @@ export class DiscordService {
 
           await interaction.reply({
             content: `✅ Leaderboard background changed to: **${type}**${background.value ? `\n${background.value}` : ""}`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
 
           this.cachePlayers = this.points.getLeaderboard();
@@ -1440,7 +1441,7 @@ export class DiscordService {
           if (!interaction.memberPermissions?.has("Administrator")) {
             await interaction.reply({
               content: "❌ You must be an administrator to use this command.",
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -1456,7 +1457,7 @@ export class DiscordService {
               : "Animated GIF (with glowing avatars)";
           await interaction.reply({
             content: `✅ Leaderboard display mode changed to: **${modeText}**${mode === "animated" ? "\n\n✨ Top 3 players will have glowing avatars based on their rank colors!" : ""}`,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
 
           this.cachePlayers = this.points.getLeaderboard();

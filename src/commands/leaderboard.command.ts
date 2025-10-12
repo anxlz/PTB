@@ -1,6 +1,6 @@
 // src/commands/leaderboard.command.ts
 import { SlashCommand, Context } from "necord";
-import { CommandInteraction, EmbedBuilder } from "discord.js";
+import { CommandInteraction, EmbedBuilder, MessageFlags } from "discord.js";
 import { Injectable } from "@nestjs/common";
 import axios from "axios";
 import { BOT_CONFIG } from "../config/constants";
@@ -22,7 +22,7 @@ export class LeaderboardCommand {
       if (!Array.isArray(data) || data.length === 0) {
         return interaction.reply({
           content: "⚠️ The leaderboard is currently empty.",
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       }
 
@@ -45,7 +45,7 @@ export class LeaderboardCommand {
       console.error("Leaderboard fetch failed:", error.message);
       return interaction.reply({
         content: "❌ Failed to load leaderboard data from the API.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   }

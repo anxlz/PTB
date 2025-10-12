@@ -1,6 +1,6 @@
 // src/commands/record.command.ts
 import { SlashCommand, Context, Options } from 'necord';
-import { CommandInteraction, EmbedBuilder } from 'discord.js';
+import { CommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
 import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { BOT_CONFIG } from '../config/constants';
@@ -18,7 +18,7 @@ export class RecordCommand {
     if (!summary)
       return interaction.reply({
         content: 'Please provide a short match summary!',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
 
     try {
@@ -38,12 +38,12 @@ export class RecordCommand {
         .setColor(BOT_CONFIG.EMBED_COLOR)
         .setFooter({ text: BOT_CONFIG.FOOTER_TEXT });
 
-      return interaction.reply({ embeds: [embed], ephemeral: true });
+      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     } catch (error) {
       console.error('Record save failed:', error.message);
       return interaction.reply({
         content: '❌ Failed to save your record to the API.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   }

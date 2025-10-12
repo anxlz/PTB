@@ -1,6 +1,6 @@
 // src/commands/points.command.ts
 import { SlashCommand, Context } from 'necord';
-import { CommandInteraction, EmbedBuilder } from 'discord.js';
+import { CommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
 import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { BOT_CONFIG } from '../config/constants';
@@ -25,12 +25,12 @@ export class PointsCommand {
         .setColor(BOT_CONFIG.EMBED_COLOR)
         .setFooter({ text: BOT_CONFIG.FOOTER_TEXT });
 
-      return interaction.reply({ embeds: [embed], ephemeral: true });
+      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     } catch (err) {
       console.error('Points fetch error:', err.message);
       return interaction.reply({
         content: '❌ Could not fetch your points from the API.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   }

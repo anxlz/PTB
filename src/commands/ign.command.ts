@@ -1,6 +1,6 @@
 // src/commands/ign.command.ts
 import { SlashCommand, Context, Options } from 'necord';
-import { CommandInteraction, EmbedBuilder } from 'discord.js';
+import { CommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
 import { Injectable } from '@nestjs/common';
 import { BOT_CONFIG } from '../config/constants';
 
@@ -17,7 +17,7 @@ export class IGNCommand {
     if (!name) {
       return interaction.reply({
         content: 'Please provide your IGN: `/ign <name>`',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
 
@@ -30,6 +30,6 @@ export class IGNCommand {
       .setColor(BOT_CONFIG.EMBED_COLOR)
       .setFooter({ text: BOT_CONFIG.FOOTER_TEXT });
 
-    return interaction.reply({ embeds: [embed], ephemeral: true });
+    return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   }
 }
