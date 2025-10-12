@@ -51,14 +51,11 @@ export class GoogleAIService {
   private stripMarkdownCodeFences(text: string): string {
     let cleaned = text.trim();
     
-    const jsonFencePattern = /^```json\s*([\s\S]*?)\s*```$/;
-    const genericFencePattern = /^```\s*([\s\S]*?)\s*```$/;
+    // Remove opening fence (```json or ```)
+    cleaned = cleaned.replace(/^```(?:json)?\s*\n?/i, '');
     
-    if (jsonFencePattern.test(cleaned)) {
-      cleaned = cleaned.replace(jsonFencePattern, '$1');
-    } else if (genericFencePattern.test(cleaned)) {
-      cleaned = cleaned.replace(genericFencePattern, '$1');
-    }
+    // Remove closing fence (```)
+    cleaned = cleaned.replace(/\n?```\s*$/, '');
     
     return cleaned.trim();
   }
