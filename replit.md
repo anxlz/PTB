@@ -3,6 +3,11 @@
 ## Overview
 This Discord bot, built with NestJS and TypeScript, automatically tracks game match scores from screenshots. It leverages Tesseract.js for free OCR and Groq AI (using llama-3.3-70b-versatile) for intelligent scoreboard parsing and point assignment. Its purpose is to automate player stat extraction, assign points based on performance, maintain a paginated leaderboard, and provide slash commands for manual score management. The project aims to provide a fully functional, 24/7 operational bot that enhances competitive gaming communities by automating scorekeeping and leaderboard management.
 
+## Recent Changes (October 12, 2025)
+1. **Google Compute Engine Deployment** - Added comprehensive deployment setup for Google Cloud Platform (GCE) with automated scripts and documentation for 24/7 hosting. Includes PM2 process manager configuration, VM setup automation, and native module compilation on Ubuntu.
+2. **Production Deployment Files** - Created `ecosystem.config.js` for PM2 configuration, `deploy-gce.sh` for automated GCE deployment, and `DEPLOYMENT-GCE.md` with comprehensive deployment instructions.
+3. **Security Documentation** - Added `SECURITY-WARNING.md` with critical security guidance for handling Google Cloud credentials and removing sensitive data from git history.
+
 ## Recent Changes (October 11, 2025)
 1. **Google AI Integration** - Added Google AI (Gemini 2.5 Flash) as the primary AI provider for scoreboard extraction and points calculation. Google Cloud Vision API is used for OCR when configured.
 2. **AI Provider Switching** - Added `/switchai` slash command (Admin only) to switch between Google AI (Gemini) and Groq (Llama) for intelligent scoreboard parsing and point assignment.
@@ -38,7 +43,7 @@ This Discord bot, built with NestJS and TypeScript, automatically tracks game ma
 - **Automatic Score Tracking**: Monitors multiple Discord channels for screenshot uploads, extracts text using configurable OCR (Google Cloud Vision or Tesseract.js), parses scoreboard data with configurable AI (Google AI Gemini or Groq), assigns performance-based points, updates the leaderboard, and logs both results and OCR text to designated channels. Includes 2x image upscaling and noise reduction for enhanced OCR quality. OCR prompt includes "do not root change" instruction for accuracy.
 - **Slash Commands**: Comprehensive set of commands for leaderboard display, player management (IGN linking, adding/editing/removing points, blacklisting, hiding), game record editing, manual score recording, and animation toggle.
 - **Leaderboard System**: Persistent JSON storage for player data, paginated display with tier grouping and colored backgrounds, auto-updates every 60 seconds, interactive sorting (Points, K/D, Kills, Obj Time, MVP, Tier), custom rendered images with Discord avatars, and visual indicators for top players. Supports both static images and fully animated GIFs with pulsing glow effects for top 3 players (gold for 1st, silver for 2nd, bronze for 3rd).
-- **24/7 Uptime Support**: Includes an HTTP server with a `/health` endpoint for external monitoring services like UptimeRobot to ensure continuous operation.
+- **24/7 Uptime Support**: Includes an HTTP server with a `/health` endpoint for external monitoring services like UptimeRobot to ensure continuous operation. Supports deployment to Google Compute Engine with PM2 process management for production-grade 24/7 hosting.
 - **Enhanced Match Recording Output**: All match recording methods (automatic, manual, image-based) display results in formatted embeds with unique game IDs for easier tracking and editing. All embeds use consistent color code #8943F9.
 
 ### UI/UX Decisions
