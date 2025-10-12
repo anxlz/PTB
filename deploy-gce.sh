@@ -100,17 +100,15 @@ echo "📦 Preparing deployment package..."
 echo "🔨 Building TypeScript project..."
 npm run build
 
-# Create deployment package
+# Create deployment package (WITHOUT node_modules - will install on VM)
 echo "📦 Creating deployment archive..."
 tar -czf discord-bot-deploy.tar.gz \
     dist/ \
-    node_modules/ \
     package.json \
     package-lock.json \
     ecosystem.config.js \
     .env 2>/dev/null || tar -czf discord-bot-deploy.tar.gz \
     dist/ \
-    node_modules/ \
     package.json \
     package-lock.json \
     ecosystem.config.js
@@ -142,6 +140,10 @@ rm -rf ~/discord-bot
 mkdir -p ~/discord-bot
 cd ~/discord-bot
 tar -xzf ~/discord-bot-deploy.tar.gz
+
+# Install production dependencies on VM (critical for native modules like canvas)
+echo "📥 Installing production dependencies..."
+npm ci --production
 
 # Install PM2 globally
 if ! command -v pm2 &> /dev/null; then

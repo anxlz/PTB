@@ -50,7 +50,8 @@ npm run build
 The script will:
 - Create a VM instance on Google Compute Engine
 - Install Node.js 20 and PM2
-- Upload your bot code
+- Upload your bot code (source + build, no node_modules)
+- Install production dependencies on VM (native modules compiled for Ubuntu)
 - Configure PM2 to run on startup
 - Set up firewall rules
 - Start your bot
@@ -112,9 +113,20 @@ npm run build
 
 **Option B: Upload from Local**
 ```bash
-# From your local machine
-gcloud compute scp --recurse ./ discord-bot-vm:~/discord-bot/ --zone=us-central1-a
+# From your local machine (build first)
+npm run build
+
+# Upload only source files (NOT node_modules)
+gcloud compute scp --recurse ./dist discord-bot-vm:~/discord-bot/ --zone=us-central1-a
+gcloud compute scp package.json package-lock.json ecosystem.config.js discord-bot-vm:~/discord-bot/ --zone=us-central1-a
+
+# SSH and install dependencies on VM
+gcloud compute ssh discord-bot-vm --zone=us-central1-a
+cd ~/discord-bot
+npm ci --production
 ```
+
+> **Important**: Always install dependencies on the VM, not locally. The bot uses native modules (canvas) that must be compiled for the Ubuntu environment.
 
 ### 5. Install PM2
 
@@ -227,10 +239,22 @@ This keeps your bot alive and alerts you if it goes down.
 
 ### 1. Never Commit Secrets
 
-Make sure `.env` is in `.gitignore`:
+Make sure `.env` and credentials are in `.gitignore`:
 
 ```bash
 echo ".env" >> .gitignore
+echo "credentials/" >> .gitignore
+```
+
+**⚠️ CRITICAL: If you already committed credentials:**
+
+```bash
+# Remove credentials from git history
+git rm --cached credentials/*.json
+git commit -m "Remove credentials from git"
+
+# Revoke and regenerate the credentials in Google Cloud Console
+# Then add new credentials to .gitignore
 ```
 
 ### 2. Use Google Secret Manager (Advanced)
