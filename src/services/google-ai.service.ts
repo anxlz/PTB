@@ -43,11 +43,26 @@ export class GoogleAIService {
 
       this.logger.debug(`API Response received: ${JSON.stringify(response).substring(0, 200)}`);
       
-      if (!response.text) {
-        this.logger.warn(`Response has no text property. Response keys: ${Object.keys(response).join(', ')}`);
+      // Extract text from Gemini API response structure
+      let extractedText: string | null = null;
+      
+      if (response.text) {
+        // Direct text property (older API versions)
+        extractedText = response.text;
+      } else if (response.candidates && response.candidates.length > 0) {
+        // New Gemini API structure: response.candidates[0].content.parts[0].text
+        const candidate = response.candidates[0];
+        if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
+          extractedText = candidate.content.parts[0].text;
+        }
+      }
+      
+      if (!extractedText) {
+        this.logger.warn(`Could not extract text from response. Response keys: ${Object.keys(response).join(', ')}`);
+        return null;
       }
 
-      return response.text || null;
+      return extractedText;
     } catch (err) {
       this.logger.error("Google AI request failed", err);
       return null;
