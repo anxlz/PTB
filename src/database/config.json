@@ -38,5 +38,5 @@
     "type": "default"
   },
   "ocrProvider": "google",
-  "animationMode": "static"
+  "animationMode": "animated"
 }

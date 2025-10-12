@@ -48,6 +48,21 @@ export class GoogleAIService {
     }
   }
 
+  private stripMarkdownCodeFences(text: string): string {
+    let cleaned = text.trim();
+    
+    const jsonFencePattern = /^```json\s*([\s\S]*?)\s*```$/;
+    const genericFencePattern = /^```\s*([\s\S]*?)\s*```$/;
+    
+    if (jsonFencePattern.test(cleaned)) {
+      cleaned = cleaned.replace(jsonFencePattern, '$1');
+    } else if (genericFencePattern.test(cleaned)) {
+      cleaned = cleaned.replace(genericFencePattern, '$1');
+    }
+    
+    return cleaned.trim();
+  }
+
   async extractScoreboard(ocrText: string): Promise<any[] | null> {
     const prompt = `You are analyzing an in-game scoreboard image. IMPORTANT: Extract ONLY the BLUE TEAM players (5 players from blue side), DO NOT extract red team players (0 players from red side).
 
@@ -81,7 +96,8 @@ Example:
     if (!content) return null;
 
     try {
-      const parsed = JSON.parse(content.trim());
+      const cleanedContent = this.stripMarkdownCodeFences(content);
+      const parsed = JSON.parse(cleanedContent);
       if (!Array.isArray(parsed)) return null;
       return parsed;
     } catch (err) {
@@ -129,7 +145,8 @@ ${JSON.stringify(playersJson, null, 2)}`;
     if (!content) return null;
 
     try {
-      const parsed = JSON.parse(content.trim());
+      const cleanedContent = this.stripMarkdownCodeFences(content);
+      const parsed = JSON.parse(cleanedContent);
       return parsed;
     } catch (err) {
       this.logger.error("Failed parse points JSON from Google AI", err);
