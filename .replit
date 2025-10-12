@@ -45,5 +45,4 @@ externalPort = 3001
 
 [deployment]
 deploymentTarget = "vm"
-run = ["npm", "run", "start:prod"]
 build = ["npm", "run", "build"]
