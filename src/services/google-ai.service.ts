@@ -37,7 +37,7 @@ export class GoogleAIService {
         config: {
           systemInstruction: systemInstruction,
           temperature: 0.2,
-          maxOutputTokens: 4096,
+          maxOutputTokens: 8192,
         },
       });
 
@@ -52,21 +52,28 @@ export class GoogleAIService {
       } else if (response.candidates && response.candidates.length > 0) {
         // New Gemini API structure: response.candidates[0].content.parts[0].text
         const candidate: any = response.candidates[0];
-        this.logger.debug(`Candidate structure: ${JSON.stringify(candidate).substring(0, 300)}`);
+        
+        // Check for MAX_TOKENS or other finish reasons
+        if (candidate.finishReason === 'MAX_TOKENS') {
+          this.logger.error(`Response was truncated due to MAX_TOKENS limit. Finish reason: ${candidate.finishReason}`);
+          return null;
+        }
         
         if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
           extractedText = candidate.content.parts[0].text;
         } else if (candidate.text) {
           // Sometimes text is directly on the candidate
           extractedText = candidate.text;
+        } else {
+          this.logger.warn(`Candidate structure missing parts. Keys: ${Object.keys(candidate).join(', ')}`);
+          if (candidate.content) {
+            this.logger.warn(`Content keys: ${Object.keys(candidate.content).join(', ')}`);
+          }
         }
       }
       
       if (!extractedText) {
         this.logger.warn(`Could not extract text from response. Response keys: ${Object.keys(response).join(', ')}`);
-        if (response.candidates && response.candidates.length > 0) {
-          this.logger.warn(`Candidate[0] keys: ${Object.keys(response.candidates[0]).join(', ')}`);
-        }
         return null;
       }
 
@@ -143,35 +150,20 @@ Example:
   }
 
   async decidePointsForPlayers(playersJson: any[]): Promise<Array<{ player_name: string; points: number }> | null> {
-    const prompt = `You are analyzing a CODM (Call of Duty Mobile) scoreboard. Given player stats, decide a points reward for each player between -15 (worst) and +15 (best).
+    const prompt = `Analyze these CODM players and assign points (-15 to +15).
 
-SCORING LOGIC (in order of importance):
-1. FRAG NUMBER/RANK: Position in scoreboard (1st = highest points, 5th = lowest)
-2. KILLS vs DEATHS: Whether kills are greater than deaths
-3. K/D/A RATIO: (Kills + Assists) / Deaths ratio
-4. OBJECTIVE TIME: Time spent on objective (higher is better)
+RULES:
+- 1st place: +10 to +15 pts
+- 2nd place: +5 to +10 pts  
+- 3rd place: 0 to +5 pts
+- 4th place: -5 to 0 pts
+- 5th place: -10 to -5 pts
 
-Consider these fields:
-- player_name (string)
-- kills (integer)
-- deaths (integer) 
-- assists (integer)
-- negative (0 if kills >= deaths, 1 if kills < deaths)
-- obj_time (objective time in seconds or mm:ss format, optional)
+Adjust based on K/D ratio and objective time.
 
-POINT DISTRIBUTION:
-- 1st player: +10 to +15 points (best performer)
-- 2nd player: +5 to +10 points
-- 3rd player: 0 to +5 points
-- 4th player: -5 to 0 points
-- 5th player: -10 to -5 points (worst performer)
+Return JSON only: [{"player_name":"name", "points": number}]
 
-Adjust within these ranges based on K/D ratio and objective time.
-
-Return an exact JSON array of objects: [{"player_name":"", "points": <int>} ...] with same order as input.
-
-Players:
-${JSON.stringify(playersJson, null, 2)}`;
+Players: ${JSON.stringify(playersJson)}`;
 
     const content = await this.callChat(
       "You output valid JSON, no extra text.",
