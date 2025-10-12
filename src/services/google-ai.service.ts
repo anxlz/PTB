@@ -37,7 +37,7 @@ export class GoogleAIService {
         config: {
           systemInstruction: systemInstruction,
           temperature: 0.2,
-          maxOutputTokens: 1200,
+          maxOutputTokens: 2048,
         },
       });
 
