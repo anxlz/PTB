@@ -239,8 +239,9 @@ export class RenderService {
     const encoder = new GifEncoder(this.width, this.height);
     const stream: any[] = [];
     
-    encoder.createReadStream().on('data', (chunk: any) => stream.push(chunk));
-    encoder.createReadStream().on('end', () => {});
+    const readStream = encoder.createReadStream();
+    readStream.on('data', (chunk: any) => stream.push(chunk));
+    readStream.on('end', () => {});
 
     encoder.start();
     encoder.setRepeat(0); // 0 for infinite loop

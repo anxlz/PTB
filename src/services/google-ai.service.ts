@@ -93,15 +93,25 @@ Example:
       `${prompt}\n\nRaw OCR text:\n${ocrText}`
     );
 
-    if (!content) return null;
+    if (!content) {
+      this.logger.warn("No content returned from AI for scoreboard extraction");
+      return null;
+    }
 
     try {
+      this.logger.debug(`Raw AI response: ${content.substring(0, 200)}...`);
       const cleanedContent = this.stripMarkdownCodeFences(content);
+      this.logger.debug(`Cleaned content: ${cleanedContent.substring(0, 200)}...`);
       const parsed = JSON.parse(cleanedContent);
-      if (!Array.isArray(parsed)) return null;
+      if (!Array.isArray(parsed)) {
+        this.logger.warn("Parsed content is not an array");
+        return null;
+      }
+      this.logger.log(`Successfully extracted ${parsed.length} players from scoreboard`);
       return parsed;
     } catch (err) {
       this.logger.error("Failed parse scoreboard JSON from Google AI", err);
+      this.logger.error(`Content was: ${content.substring(0, 500)}`);
       return null;
     }
   }
